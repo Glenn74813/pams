@@ -35,6 +35,14 @@ public class IcsForm {
     }
 
     public byte[] generate(Long requestId, String entityName, String fundCluster) {
+        return generate(requestId, entityName, fundCluster, null);
+    }
+
+    /**
+     * {@code series}: "low" or "high" for a request whose semi-expendable lines were split into the low-valued (SPLV) and
+     * high-valued (SPHV) ICS series (COA Circular 2022-004); null for the request's only ICS.
+     */
+    public byte[] generate(Long requestId, String entityName, String fundCluster, String series) {
         List<Map<String, Object>> found = jdbc.queryForList("""
                 select r.*, d.name as department_name, u.name as requester_name
                 from requests r
@@ -71,8 +79,10 @@ public class IcsForm {
         // Entity / Fund / ICS No.
         String entityValue = empty(entityName) ? "__________________________________" : entityName;
         String fundValue = empty(fundCluster) ? "______________________" : fundCluster;
-        Object icsNo = request.get("ics_number") != null ? request.get("ics_number")
-                : request.get("request_number") != null ? request.get("request_number") : request.get("id");
+        boolean low = "low".equals(series) || (series == null && request.get("ics_number") == null && request.get("ics_low_number") != null);
+        boolean split = request.get("ics_low_number") != null || String.valueOf(request.get("ics_number")).startsWith("SPHV-");
+        Object number = low ? request.get("ics_low_number") : request.get("ics_number");
+        Object icsNo = number != null ? number : request.get("request_number") != null ? request.get("request_number") : request.get("id");
         x.merge("A5:E5");
         x.set("A5", "Entity Name : " + entityValue);
         x.merge("A6:D6");
@@ -94,13 +104,14 @@ public class IcsForm {
         x.style("A8:G9").bold().size(11).align(H.CENTER).valign(V.CENTER).wrap().border(Edge.ALL, Line.THIN);
 
         // Semi-expendable lines only.
+        // With split series, only this ICS's class: low-valued is ₱5,000 or less a unit.
+        String classFilter = !split ? "" : low ? " and coalesce(ri.unit_cost, i.weighted_average_cost) <= 5000" : " and coalesce(ri.unit_cost, i.weighted_average_cost) > 5000";
         List<Map<String, Object>> lines = jdbc.queryForList("""
                 select ri.quantity, ri.approved_quantity, i.name, i.description, i.unit_of_measure,
-                       coalesce(ri.unit_cost, i.weighted_average_cost) as weighted_average_cost, i.code
+                       coalesce(ri.unit_cost, i.weighted_average_cost) as weighted_average_cost, i.code, i.useful_life_years
                 from request_items ri
                 join items i on i.id = ri.item_id
-                where ri.request_id = ? and i.is_semi_expandable = ?
-                order by ri.id""", requestId, true);
+                where ri.request_id = ? and i.is_semi_expandable = ?""" + classFilter + " order by ri.id", requestId, true);
 
         int start = 10;
         int end = Math.max(start + 14, start + lines.size() - 1); // at least 15 rows
@@ -118,7 +129,7 @@ public class IcsForm {
                 x.set("D" + row, Xlsx.bind(numberFormat(unitCost.multiply(BigDecimal.valueOf(qty)))));
                 x.set("E" + row, desc);
                 x.set("F" + row, str(ri.get("code")));
-                x.set("G" + row, "");
+                x.set("G" + row, ri.get("useful_life_years") == null ? "" : ri.get("useful_life_years") + " year(s)");
                 x.style("E" + row).wrap();
             }
             x.style("A" + row + ":G" + row).border(Edge.ALL, Line.THIN);

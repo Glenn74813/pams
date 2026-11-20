@@ -12,6 +12,7 @@ import com.avtech.pams.inventory.StockLedger;
 import com.avtech.pams.notification.NotificationService;
 import com.avtech.pams.semiexpendable.SemiExpendableIssue;
 import com.avtech.pams.semiexpendable.SemiExpendableIssueRepository;
+import com.avtech.pams.semiexpendable.SemiExpendableRules;
 import com.avtech.pams.user.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,6 +44,7 @@ public class IssuanceService {
     private final ItemRepository items;
     private final DepartmentRepository departments;
     private final SemiExpendableIssueRepository semiIssues;
+    private final SemiExpendableRules semiRules;
     private final StockLedger ledger;
     private final DocumentNumbers numbers;
     private final NotificationService notifications;
@@ -51,8 +53,9 @@ public class IssuanceService {
     private final JdbcTemplate jdbc;
 
     public IssuanceService(InventoryRequestRepository requests, ItemRepository items, DepartmentRepository departments,
-                           SemiExpendableIssueRepository semiIssues, StockLedger ledger, DocumentNumbers numbers,
+                           SemiExpendableIssueRepository semiIssues, SemiExpendableRules semiRules, StockLedger ledger, DocumentNumbers numbers,
                            NotificationService notifications, AuditService audit, CurrentUser current, JdbcTemplate jdbc) {
+        this.semiRules = semiRules;
         this.requests = requests;
         this.items = items;
         this.departments = departments;
@@ -72,7 +75,8 @@ public class IssuanceService {
     }
 
     /** One approver decision. approvedQuantity defaults to the quantity requested. */
-    public record Decision(Long id, String status, Integer approvedQuantity) {
+    /** {@code justification}: why a semi-expendable item goes to someone who still holds one (COA Circular 2022-004 §4.10). */
+    public record Decision(Long id, String status, Integer approvedQuantity, String justification) {
     }
 
     public record Outcome(InventoryRequest request, List<String> warnings) {
@@ -204,8 +208,31 @@ public class IssuanceService {
             r.setRisNumber(numbers.monthly("RIS", "requests.ris_number"));
             r.setRisDate(today);
         }
-        if (issues(toIssue, locked, Item::isSemiExpendable)) {
-            r.setIcsNumber(numbers.monthly("ICS", "requests.ics_number", "properties.accountability_number", "property_transfers.reference_number"));
+        // Semi-expendable lines: low- and high-valued items each get an ICS of their own series (COA Circular 2022-004 §4.14).
+        // A second issue of an item the requester still holds needs a reason (§4.10).
+        Set<Long> seconds = new java.util.HashSet<>();
+        for (Map.Entry<RequestItem, Integer> e : toIssue.entrySet()) {
+            Item item = locked.get(e.getKey().getItemId());
+            if (e.getValue() == 0 || !item.isSemiExpendable() || r.getRequestedBy() == null) continue;
+            Decision d = byLine.get(e.getKey().getId());
+            boolean justified = d != null && d.justification() != null && !d.justification().isBlank();
+            List<SemiExpendableIssue> held = semiIssues.held(item.getId(), r.getRequestedBy());
+            if (!held.isEmpty()) seconds.add(e.getKey().getId());
+            if (!held.isEmpty() && !justified) {
+                SemiExpendableIssue h = held.get(0);
+                throw ApiException.validation("items." + e.getKey().getId() + ".justification", "The requester still holds \"" + item.getName()
+                        + "\" under " + (h.getIcsNumber() == null ? "an ICS" : h.getIcsNumber()) + " (issued " + h.getIssuedDate()
+                        + "). Another one may be issued before its useful life ends or it is returned only with a justification (COA Circular 2022-004).");
+            }
+        }
+        if (toIssue.entrySet().stream().anyMatch(e -> e.getValue() > 0 && locked.get(e.getKey().getItemId()).isSemiExpendable()
+                && SemiExpendableRules.HIGH.equals(SemiExpendableRules.valueClass(locked.get(e.getKey().getItemId()).getWeightedAverageCost())))) {
+            r.setIcsNumber(semiRules.icsNumber(SemiExpendableRules.HIGH));
+            r.setIcsDate(today);
+        }
+        if (toIssue.entrySet().stream().anyMatch(e -> e.getValue() > 0 && locked.get(e.getKey().getItemId()).isSemiExpendable()
+                && SemiExpendableRules.LOW.equals(SemiExpendableRules.valueClass(locked.get(e.getKey().getItemId()).getWeightedAverageCost())))) {
+            r.setIcsLowNumber(semiRules.icsNumber(SemiExpendableRules.LOW));
             r.setIcsDate(today);
         }
         if (issues(toIssue, locked, Item::isPpe)) {
@@ -232,8 +259,12 @@ public class IssuanceService {
             ledger.log(item, me.getId(), "item_issued", qty, before, REQUEST_TYPE, r.getId(),
                     "Issued " + qty + " via " + r.getRisNumber() + (office == null ? "" : " (" + office + ")"));
             if (item.isSemiExpendable()) {
-                semiIssues.save(new SemiExpendableIssue(item.getId(), r.getId(), r.getRequestedBy(), r.getDepartmentId(),
-                        holder, r.getIcsNumber(), qty, today));
+                String cls = SemiExpendableRules.valueClass(line.getUnitCost());
+                SemiExpendableIssue s = new SemiExpendableIssue(item.getId(), r.getId(), r.getRequestedBy(), r.getDepartmentId(),
+                        holder, SemiExpendableRules.LOW.equals(cls) ? r.getIcsLowNumber() : r.getIcsNumber(), qty, today);
+                Decision d = byLine.get(line.getId());
+                s.classify(cls, line.getUnitCost(), item.getUsefulLifeYears(), !seconds.contains(line.getId()) || d == null || d.justification() == null ? null : d.justification().trim());
+                semiIssues.save(s);
             }
         }
 

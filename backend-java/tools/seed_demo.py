@@ -360,8 +360,10 @@ def main():
     ]
     IT = {}
     for key, name, cat, unit, cls, mn, mx, lots in item_defs:
+        # Semi-expendable items carry the agency's estimated useful life (COA Circular 2022-004 §4.12-4.13).
+        life = ({'cabinet': 10, 'whiteboard': 5, 'chair': 5}.get(key, 5)) if cls == 'semi_expendable' else None
         r = call('POST', '/inventory/items', {'name': name, 'category_id': CAT[cat], 'unit_of_measure': unit, 'classification': cls,
-                                              'min_stock': mn, 'max_stock': mx or None}, SA)
+                                              'min_stock': mn, 'max_stock': mx or None, 'useful_life_years': life}, SA)
         IT[key] = (r.get('item') or r)['id']
         for qty, cost, exp, brand in lots:
             body = {'received_date': day(-90), 'quantity': qty, 'unit_cost': cost, 'location': 'Main stockroom', 'brand_name': brand}
@@ -796,7 +798,9 @@ def main():
                                        'items': [{'item_id': IT[k], 'quantity': q} for k, q in items]}, T[who])
         rid = r.get('id') or r.get('request', {}).get('id') or r.get('data', {}).get('id')
         if outcome == 'issue':
-            call('PUT', f'/requests/{rid}/approve', tok=SA)
+            # A second issue of an item the requester still holds needs a reason (COA Circular 2022-004 §4.10).
+            lines = (r.get('items') or r.get('data', {}).get('items') or [])
+            call('PUT', f'/requests/{rid}/approve-items', {'items': [{'id': l['id'], 'status': 'approved', 'justification': purpose} for l in lines]}, SA)
         elif outcome == 'reject':
             call('PUT', f'/requests/{rid}/reject', {'reason': 'Toner already issued this quarter'}, SA)
 

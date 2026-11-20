@@ -353,3 +353,50 @@ export function RlsddpReport() {
     </>
   )
 }
+
+/** Annex A.10 (COA Circular 2022-004): unserviceable semi-expendable property returned or disposed of in the period. */
+export function IiruspReport() {
+  const [from, setFrom] = useState(today().slice(0, 8) + '01')
+  const [to, setTo] = useState(today())
+  const [officer, setOfficer] = useState('')
+  const [designation, setDesignation] = useState('')
+  const [station, setStation] = useState('')
+  return (
+    <>
+      <div className="toolbar">
+        <div className="field">
+          <label htmlFor="iirusp-from">Returned from</label>
+          <input id="iirusp-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="iirusp-to">to</label>
+          <input id="iirusp-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="iirusp-officer">Accountable Officer</label>
+          <input id="iirusp-officer" value={officer} onChange={(e) => setOfficer(e.target.value)} placeholder="Full name" />
+        </div>
+        <div className="field">
+          <label htmlFor="iirusp-des">Designation</label>
+          <input id="iirusp-des" value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="e.g. Supply Officer" />
+        </div>
+        <div className="field">
+          <label htmlFor="iirusp-st">Station</label>
+          <input id="iirusp-st" value={station} onChange={(e) => setStation(e.target.value)} placeholder="e.g. Main Office" />
+        </div>
+        <ExportButton
+          path="/reports/iirusp/export"
+          params={{ date_from: from, date_to: to, accountable_officer: officer || undefined, designation: designation || undefined, station: station || undefined }}
+          name="IIRUSP.xlsx"
+          label="Export IIRUSP (Annex A.10)"
+          disabled={!from || !to}
+        />
+      </div>
+      <p className="muted">
+        Lists semi-expendable property returned unserviceable in the period (from the RRSPs), and tagged semi-expendable assets disposed of in it, with the mode
+        of disposal and sale proceeds once the disposal is completed. Losses of semi-expendable property are reported from Requests → Semi-expendable → Report loss
+        (RLSDDSP, Annex A.9).
+      </p>
+    </>
+  )
+}

@@ -27,6 +27,7 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
     max_stock: item?.max_stock != null ? String(item.max_stock) : '',
     classification: (item?.classification ?? 'consumable') as Classification,
     is_assembly: item?.is_assembly ?? false,
+    useful_life_years: item?.useful_life_years != null ? String(item.useful_life_years) : '',
   })
   const [lots, setLots] = useState<LotDraft[]>(() => (item?.stocks ?? []).map(lotFromStock))
   const [editLots, setEditLots] = useState(false)
@@ -52,6 +53,7 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
         classification: form.classification,
         is_assembly: form.is_assembly,
         stock_entries: sendLots ? lots.map(lotToInput) : undefined,
+        useful_life_years: form.classification === 'semi_expendable' ? Number(form.useful_life_years) || 0 : undefined,
       }
       return editing ? inventoryApi.updateItem(item.id, input) : inventoryApi.createItem(input)
     },
@@ -162,6 +164,16 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
             <input type="checkbox" checked={form.is_assembly} onChange={(e) => setForm((f) => ({ ...f, is_assembly: e.target.checked }))} />
             Assembly (e.g. a clone PC) — classified by its total assembled cost, not each part's cost
           </label>
+          {form.classification === 'semi_expendable' && (
+            <div className={'field' + (err('useful_life_years') ? ' invalid' : '')} style={{ maxWidth: 280, marginTop: '0.75rem' }}>
+              <label htmlFor="i-life">Estimated useful life (years) *</label>
+              <input id="i-life" type="number" min={1} max={50} value={form.useful_life_years} onChange={set('useful_life_years')} required />
+              <span className="hint">
+                Printed on the ICS. A low-valued item (₱5,000 or less) leaves the holder's accountability when it ends. Guide: equipment 5–15 years; furniture, fixtures and books 2–15.
+              </span>
+              {err('useful_life_years') && <span className="field-error">{err('useful_life_years')}</span>}
+            </div>
+          )}
         </fieldset>
 
         <section className="lots-section">

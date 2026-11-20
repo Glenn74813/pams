@@ -64,6 +64,10 @@ public class Item extends Timestamped {
     @Column(name = "is_assembly", nullable = false)
     private boolean assembly;
 
+    /** Estimated useful life of a semi-expendable item, set by the agency (COA Circular 2022-004 §4.12). */
+    @Column(name = "useful_life_years")
+    private Integer usefulLifeYears;
+
     @Column(name = "qr_code_path")
     private String qrCodePath;
 
@@ -190,6 +194,14 @@ public class Item extends Timestamped {
 
     public boolean isSemiExpendable() {
         return semiExpendable;
+    }
+
+    public Integer getUsefulLifeYears() {
+        return usefulLifeYears;
+    }
+
+    public void setUsefulLifeYears(Integer usefulLifeYears) {
+        this.usefulLifeYears = usefulLifeYears;
     }
 
     public boolean isAssembly() {

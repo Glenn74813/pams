@@ -4,6 +4,9 @@ import com.avtech.pams.audit.AuditService;
 import com.avtech.pams.auth.CurrentUser;
 import com.avtech.pams.common.ApiException;
 import com.avtech.pams.common.DocumentNumbers;
+import com.avtech.pams.semiexpendable.SemiExpendableReturn;
+import com.avtech.pams.semiexpendable.SemiExpendableReturnRepository;
+import com.avtech.pams.semiexpendable.SemiExpendableRules;
 import com.avtech.pams.common.Times;
 import com.avtech.pams.inventory.Item;
 import com.avtech.pams.inventory.Stock;
@@ -46,9 +49,13 @@ public class PropertyService {
     private final AuditService audit;
     private final CurrentUser current;
     private final JdbcTemplate jdbc;
+    private final SemiExpendableRules semiRules;
+    private final SemiExpendableReturnRepository semiReturns;
 
     public PropertyService(PropertyRepository properties, PropertyTransferRepository transfers, StockLedger ledger, DocumentNumbers numbers, UserRepository users, NotificationService notifications,
-                           AuditService audit, CurrentUser current, JdbcTemplate jdbc) {
+                           AuditService audit, CurrentUser current, JdbcTemplate jdbc, SemiExpendableRules semiRules, SemiExpendableReturnRepository semiReturns) {
+        this.semiRules = semiRules;
+        this.semiReturns = semiReturns;
         this.properties = properties;
         this.transfers = transfers;
         this.ledger = ledger;
@@ -111,7 +118,9 @@ public class PropertyService {
         int qty = in.units().size();
         int before = item.getCurrentStock();
         Stock lot = assembly ? (in.stockId() == null ? null : ledger.lot(item, in.stockId())) : ledger.takeFromLot(item, in.stockId(), qty);
-        String doc = numbers.monthly(item.isPpe() ? "PAR" : "ICS", ACCOUNTABILITY_COLS);
+        // Semi-expendable: an ICS of the low- or high-valued series by the unit's cost (COA Circular 2022-004 §4.14).
+        String doc = item.isPpe() ? numbers.monthly("PAR", ACCOUNTABILITY_COLS)
+                : semiRules.icsNumber(assembly || lot == null ? SemiExpendableRules.HIGH : SemiExpendableRules.valueClass(lot.getUnitCost()));
         LocalDate date = in.assignedDate() == null ? LocalDate.now(Times.ZONE) : in.assignedDate();
 
         List<Property> created = new ArrayList<>();
@@ -205,7 +214,14 @@ public class PropertyService {
         return p;
     }
 
-    public record MoveInput(Long toUser, String reason, LocalDate date, String condition) {
+    /** {@code serviceable}: for a returned semi-expendable asset, whether it can be re-issued (default yes). */
+    public record MoveInput(Long toUser, String reason, LocalDate date, String condition, Boolean serviceable) {
+    }
+
+    /** The ICS for a semi-expendable asset, by its cost, or null for PPE. */
+    private String semiIcs(Property p) {
+        boolean ppe = jdbc.queryForObject("select is_expandable from items where id = ?", Boolean.class, p.getItemId());
+        return ppe ? null : semiRules.icsNumber(SemiExpendableRules.valueClass(p.getAcquisitionCost()));
     }
 
     /** PTR: from the current holder to someone else. */
@@ -224,7 +240,9 @@ public class PropertyService {
         PropertyTransfer t = transfers.save(new PropertyTransfer(p.getId(), PropertyTransfer.TRANSFER, from, in.toUser(), date, in.reason().trim(), current.user().getId(), ref));
         p.setAssignedTo(in.toUser());
         p.setAssignedDate(date);
-        p.setAccountabilityNumber(ref);
+        // A change of custodian renews the ICS of semi-expendable property (COA Circular 2022-004 §4.1); PPE moves on the PTR.
+        String ics = semiIcs(p);
+        p.setAccountabilityNumber(ics != null ? ics : ref);
         if (in.condition() != null && !in.condition().isBlank()) p.setCondition(condition(in.condition(), null));
         properties.flush();
         audit.record("updated", TYPE, p.getId(), "Transferred asset " + p.getTagNumber() + " (" + ref + ")",
@@ -245,9 +263,15 @@ public class PropertyService {
         requireOnSite(p);
         requireReason(in);
         boolean ppe = jdbc.queryForObject("select is_expandable from items where id = ?", Boolean.class, p.getItemId());
-        String ref = numbers.monthly(ppe ? "PRS" : "RRSP", "property_transfers.reference_number");
+        String ref = ppe ? numbers.monthly("PRS", "property_transfers.reference_number") : semiRules.rrspNumber();
         Long from = p.getAssignedTo();
         PropertyTransfer t = transfers.save(new PropertyTransfer(p.getId(), PropertyTransfer.RETURN, from, null, date(in), in.reason().trim(), current.user().getId(), ref));
+        if (!ppe) {
+            // Receipt of Returned Semi-Expendable Property (Annex A.6); the ICS is cancelled on return (Annex B III-14).
+            String holder = jdbc.queryForList("select name from users where id = ?", String.class, from).stream().findFirst().orElse(null);
+            semiReturns.save(new SemiExpendableReturn(ref, date(in), null, p.getId(), p.getItemId(), 1, !Boolean.FALSE.equals(in.serviceable()),
+                    p.getAccountabilityNumber(), holder, in.reason().trim(), current.user().getId()));
+        }
         p.setAssignedTo(null);
         p.setAccountabilityNumber(null);
         if (Property.ASSIGNED.equals(p.getStatus())) p.setStatus(Property.AVAILABLE);
@@ -268,8 +292,8 @@ public class PropertyService {
         if (!Property.AVAILABLE.equals(p.getStatus())) throw ApiException.of(HttpStatus.CONFLICT, "Only available assets can be issued (this one is " + p.getStatus().replace('_', ' ') + ").");
         if (in.toUser() == null || !users.existsById(in.toUser())) throw ApiException.validation("to_user", "Choose who the asset goes to.");
         String reason = in.reason() == null || in.reason().isBlank() ? "Re-issued" : in.reason().trim();
-        boolean ppe = jdbc.queryForObject("select is_expandable from items where id = ?", Boolean.class, p.getItemId());
-        String doc = numbers.monthly(ppe ? "PAR" : "ICS", ACCOUNTABILITY_COLS);
+        String ics = semiIcs(p);
+        String doc = ics != null ? ics : numbers.monthly("PAR", ACCOUNTABILITY_COLS);
         LocalDate date = date(in);
         PropertyTransfer t = transfers.save(new PropertyTransfer(p.getId(), PropertyTransfer.REISSUE, null, in.toUser(), date, reason, current.user().getId(), doc));
         p.setAssignedTo(in.toUser());

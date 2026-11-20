@@ -69,12 +69,12 @@ ok('monthly 1029.17, accumulated 8233.36', float(dep['monthly_depreciation'])==1
 ok('schedule ends at residual 3250', float(dep['schedule'][-1]['book_value'])==3250.0, dep['schedule'][-1])
 s,d=call('PUT',f'/properties/{P1}',{'useful_life_years':10},PO); ok('life fixed once depreciation posted', s==409, d)
 # semi-expendable lifecycle
-s,d=call('POST','/properties',{'item_id':CH,'stock_id':CLOT,'assigned_to':ids['a'],'units':[{}]},PO); ok('chair under ICS', s==201 and d['accountability_number'].startswith('ICS-') and not d['properties'][0]['is_depreciable'], d); CHP=d['properties'][0]['id']
+s,d=call('POST','/properties',{'item_id':CH,'stock_id':CLOT,'assigned_to':ids['a'],'units':[{}]},PO); ok('chair under ICS', s==201 and d['accountability_number'][:5] in ('SPLV-','SPHV-') and not d['properties'][0]['is_depreciable'], d); CHP=d['properties'][0]['id']
 s,d=call('POST',f'/properties/{CHP}/status',{'action':'retire'},PO); ok('cannot retire while issued', s==409, d)
-s,d=call('POST',f'/properties/{CHP}/return',{'reason':'Not needed'},PO); ok('return under RRSP', s==200 and d['transfer']['reference_number'].startswith('RRSP-'), d)
+s,d=call('POST',f'/properties/{CHP}/return',{'reason':'Not needed'},PO); ok('return under RRSP', s==200 and __import__('re').fullmatch(r'\d{4}-\d{2}-\d{3}', d['transfer']['reference_number']), d)
 for act,want in [('repair','under_repair'),('in_service','available'),('retire','retired'),('reinstate','available')]:
     s,d=call('POST',f'/properties/{CHP}/status',{'action':act},PO); ok(f'status {act} -> {want}', s==200 and d['status']==want, d)
-s,d=call('POST',f'/properties/{CHP}/issue',{'to_user':ids['b'],'reason':'For new staff'},PO); ok('re-issue under new ICS', s==200 and d['transfer']['reference_number'].startswith('ICS-') and d['property']['holder']['id']==ids['b'], d)
+s,d=call('POST',f'/properties/{CHP}/issue',{'to_user':ids['b'],'reason':'For new staff'},PO); ok('re-issue under new ICS', s==200 and d['transfer']['reference_number'][:5] in ('SPLV-','SPHV-') and d['property']['holder']['id']==ids['b'], d)
 s,h=call('GET',f'/properties/{CHP}/transfers',tok=SA); ok('history: issue + return', [t['transfer_type'] for t in h]==['reissue','return','reissue'], h)
 # delete
 s,d=call('DELETE',f'/properties/{P1}',tok=SA); ok('cannot delete asset with history', s==409, d)

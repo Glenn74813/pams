@@ -56,6 +56,7 @@ ports (5432, 8095, 8096) and the SQL Server database `pams`.
 | `proc_test` | PPMP, APP and purchase requests |
 | `reorder_test` | Low-stock items to purchase request lines through the APP lines that plan them |
 | `iss_test` | Requests and issuance, stock cards |
+| `semi_test` | Semi-expendable property under COA Circular 2022-004: SPLV/SPHV ICS, useful life and lapse, renewal, RRSP, RLSDDSP, IIRUSP |
 | `asset_test`, `asm_test` | Assets, transfers, assembly |
 | `fix_test`, `fix2_test` | Checks added for specific issues |
 | `tor_test`, `period_test` | TOR reports and their Excel, CSV and PDF output |

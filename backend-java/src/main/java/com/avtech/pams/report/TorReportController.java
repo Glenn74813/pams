@@ -98,9 +98,9 @@ public class TorReportController {
         m.put("users", jdbc.queryForList("select u.id, u.name, u.email, d.name as department from users u left join departments d on d.id = u.department_id order by u.name"));
         m.put("semi_expendable_items", jdbc.queryForList("select id, code, name from items where is_semi_expandable = " + db.t() + " order by name"));
         m.put("issuances", jdbc.queryForList("""
-                select r.id, r.request_number, r.par_number, r.ics_number, r.request_date, u.name as requester
+                select r.id, r.request_number, r.par_number, coalesce(r.ics_number, r.ics_low_number) as ics_number, r.ics_low_number, r.request_date, u.name as requester
                 from requests r left join users u on u.id = r.requested_by
-                where r.par_number is not null or r.ics_number is not null order by r.request_date desc, r.id desc"""));
+                where r.par_number is not null or r.ics_number is not null or r.ics_low_number is not null order by r.request_date desc, r.id desc"""));
         m.put("accountability_numbers", jdbc.queryForList("""
                 select p.accountability_number, min(u.name) as holder, count(*) as assets
                 from properties p left join users u on u.id = p.assigned_to

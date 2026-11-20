@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { IarReport, RequestLogsReport } from './ActivityReports'
 import { AgingReport, InventoryReport, ReconciliationReport, RisReport, RpciReport, RsmiReport, StockCardReport } from './InventoryReports'
-import { IirupReport, PropertyCardReport, PtrReport, RlsddpReport, RpcppeReport, RpcspReport, WmrReport } from './PropertyReports'
+import { IirupReport, IiruspReport, PropertyCardReport, PtrReport, RlsddpReport, RpcppeReport, RpcspReport, WmrReport } from './PropertyReports'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import { TorReports } from './TorReports'
@@ -37,6 +37,7 @@ const GROUPS: { label: string; tabs: Tab[] }[] = [
       { id: 'rpcppe', name: 'Physical Count — PPE', code: 'RPCPPE', hint: 'Report on the Physical Count of PPE (Appendix 73).', view: () => <RpcppeReport /> },
       { id: 'rpcsp', name: 'Physical Count — Semi-Expendable', code: 'RPCSP', hint: 'Report on the Physical Count of Semi-Expendable Property (Appendix 68).', view: () => <RpcspReport /> },
       { id: 'iirup', name: 'Unserviceable Property', code: 'IIRUP', hint: 'Inventory and Inspection Report of Unserviceable Property (Appendix 74).', view: () => <IirupReport /> },
+      { id: 'iirusp', name: 'Unserviceable Semi-Expendable', code: 'IIRUSP', hint: 'Inventory and Inspection Report of Unserviceable Semi-Expendable Property (COA Circular 2022-004, Annex A.10).', view: () => <IiruspReport /> },
       { id: 'rlsddp', name: 'Lost / Damaged Property', code: 'RLSDDP', hint: 'Report of Lost, Stolen, Damaged or Destroyed Property (Appendix 75).', view: () => <RlsddpReport /> },
       { id: 'wmr', name: 'Waste Materials Report', code: 'WMR', hint: 'Waste Materials Report (Appendix 65) from completed disposals.', view: () => <WmrReport /> },
     ],

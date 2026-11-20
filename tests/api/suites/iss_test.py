@@ -45,7 +45,7 @@ ok('approver issues', s==200, d)
 if s==200:
     rv=d['data']; print('   status',rv['status'],'RIS',rv['ris_number'],'ICS',rv['ics_number'],'PAR',rv['par_number'],'warnings',d['warnings'])
     ok('partially fulfilled (laptop rejected)', rv['status']=='partially_fulfilled')
-    ok('RIS + ICS numbered, no PAR', rv['ris_number'] and rv['ics_number'] and not rv['par_number'])
+    ok('RIS + ICS numbered (₱800 stapler: low-valued SPLV series), no PAR', rv['ris_number'] and (rv['ics_low_number'] or '').startswith('SPLV-') and not rv['ics_number'] and not rv['par_number'], rv)
     ok('near-expiry warning', any('SOON' in w for w in d['warnings']), d['warnings'])
 _,pi=call('GET',f'/inventory/items/{P}',tok=SA)
 lots={x['lot_number']:x['quantity'] for x in pi['stocks']}
@@ -86,7 +86,8 @@ s,d=call('GET','/stock-adjustments',tok=REQ); ok('requester cannot list adjustme
 # PAR for a request: PPE lines only (semi-expendable goes on the ICS, supplies on the RIS), at the cost at issue
 import subprocess, tempfile
 s,r4=call('POST','/requests',{'purpose':'Laptop and stapler','items':[{'item_id':L,'quantity':1},{'item_id':ST,'quantity':1},{'item_id':P,'quantity':1}]},REQ); R4=r4['id']
-s,d=call('PUT',f'/requests/{R4}/approve',None,APPR); ok('PPE, semi-expendable and supply issued', s==200 and d['data'].get('par_number') and d['data'].get('ics_number'), d)
+s,d=call('PUT',f'/requests/{R4}/approve',None,APPR); ok('a second stapler to the same holder needs a reason (COA Circular 2022-004)', s==422 and 'still holds' in json.dumps(d), d)
+s,d=call('PUT',f'/requests/{R4}/approve-items',{'items':[{'id':l['id'],'status':'approved','justification':'Second stapler for the front desk' if l['item_id']==ST else None} for l in r4['items']]},APPR); ok('PPE, semi-expendable and supply issued', s==200 and d['data'].get('par_number') and d['data'].get('ics_low_number'), d)
 def pdf_text(path):
     rq=urllib.request.Request(B+path, headers={'Authorization':'Bearer '+SA})
     with urllib.request.urlopen(rq) as x, tempfile.NamedTemporaryFile(suffix='.pdf') as f:

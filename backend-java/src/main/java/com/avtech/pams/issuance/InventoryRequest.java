@@ -58,8 +58,13 @@ public class InventoryRequest extends Timestamped {
     @Column(name = "ris_date")
     private LocalDate risDate;
 
+    /** The ICS of the high-valued semi-expendable lines (SPHV-); older requests have one ICS- number for all. */
     @Column(name = "ics_number")
     private String icsNumber;
+
+    /** The ICS of the low-valued semi-expendable lines (SPLV-), a separate series (COA Circular 2022-004 §4.14). */
+    @Column(name = "ics_low_number")
+    private String icsLowNumber;
 
     @Column(name = "ics_date")
     private LocalDate icsDate;
@@ -162,6 +167,14 @@ public class InventoryRequest extends Timestamped {
 
     public void setRisDate(LocalDate risDate) {
         this.risDate = risDate;
+    }
+
+    public String getIcsLowNumber() {
+        return icsLowNumber;
+    }
+
+    public void setIcsLowNumber(String icsLowNumber) {
+        this.icsLowNumber = icsLowNumber;
     }
 
     public String getIcsNumber() {

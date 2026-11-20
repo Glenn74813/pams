@@ -68,7 +68,7 @@ It fetches `file_url` and posts the detached signature over the file's exact byt
 
 ## Endpoints
 
-506 endpoints in 53 groups.
+512 endpoints in 53 groups.
 
 - [Adjustment](#adjustment)
 - [Analytics](#analytics)
@@ -797,6 +797,14 @@ Appendix 74 — Inventory and Inspection Report of Unserviceable Property.
 - Query: `disposal_ids` integer[], `entity_name` (optional), `fund_cluster` (optional), `accountable_officer` (optional), `designation` (optional), `station` (optional)
 - Returns: a file download
 
+**`GET /api/reports/iirusp/export`**
+
+Annex A.10 — Inventory and Inspection Report of Unserviceable Semi-Expendable Property, for a period.
+
+- Requires: `view_reports`, `generate_reports`
+- Query: `date_from` date, `date_to` date, `entity_name` (optional), `fund_cluster` (optional), `accountable_officer` (optional), `designation` (optional), `station` (optional)
+- Returns: a file download
+
 **`GET /api/reports/property-card/{propertyId}/export`**
 
 Appendix 69 — Property Card.
@@ -819,6 +827,22 @@ Appendix 75 — Report of Lost, Stolen, Damaged or Destroyed Property.
 
 - Requires: `view_reports`, `generate_reports`
 - Query: `property_id` integer, `status`, `circumstances`, `entity_name` (optional), `fund_cluster` (optional), `department` (optional), `rlsddp_number` (optional), `rlsddp_date` (optional) date, `par_number` (optional), `par_date` (optional) date, `police_notified` (optional) boolean, `police_station` (optional), `police_date` (optional) date
+- Returns: a file download
+
+**`GET /api/reports/rlsddsp/export`**
+
+Annex A.9 — Report of Lost, Stolen, Damaged or Destroyed Semi-Expendable Property, for an ICS line or a tagged asset.
+
+- Requires: `view_reports`, `generate_reports`
+- Query: `issue_id` (optional) integer, `property_id` (optional) integer, `status`, `circumstances`, `entity_name` (optional), `fund_cluster` (optional), `department` (optional), `rlsddsp_number` (optional), `rlsddsp_date` (optional) date, `police_notified` (optional) boolean, `police_station` (optional), `police_date` (optional) date
+- Returns: a file download
+
+**`POST /api/reports/rlsddsp/export`**
+
+Annex A.9 — Report of Lost, Stolen, Damaged or Destroyed Semi-Expendable Property, for an ICS line or a tagged asset.
+
+- Requires: `view_reports`, `generate_reports`
+- Query: `issue_id` (optional) integer, `property_id` (optional) integer, `status`, `circumstances`, `entity_name` (optional), `fund_cluster` (optional), `department` (optional), `rlsddsp_number` (optional), `rlsddsp_date` (optional) date, `police_notified` (optional) boolean, `police_station` (optional), `police_date` (optional) date
 - Returns: a file download
 
 **`GET /api/reports/rpci/export`**
@@ -882,7 +906,7 @@ Appendix 65 — Waste Materials Report (GET or POST; ids as a list or comma-sepa
 Appendix 59 — Inventory Custodian Slip.
 
 - Requires: `view_requests`, `view_own_requests`, `create_requests`, `approve_requests`, `release_stock`, `view_reports`
-- Query: `entity_name` (optional), `fund_cluster` (optional)
+- Query: `entity_name` (optional), `fund_cluster` (optional), `series` (optional)
 - Returns: a file download
 
 **`GET /api/requests/{id}/export-par`**
@@ -899,6 +923,14 @@ Appendix 63 — Requisition and Issue Slip.
 
 - Requires: `view_requests`, `view_own_requests`, `create_requests`, `approve_requests`, `release_stock`, `view_reports`
 - Query: `entity_name` (optional), `fund_cluster` (optional)
+- Returns: a file download
+
+**`GET /api/semi-expendable/returns/{id}/export`**
+
+Annex A.6 — Receipt of Returned Semi-Expendable Property.
+
+- Requires: `view_requests`, `view_own_requests`, `create_requests`, `approve_requests`, `release_stock`, `view_reports`
+- Query: `entity_name` (optional)
 - Returns: a file download
 
 ### Contract
@@ -1360,7 +1392,7 @@ Expired and near-expiry lots, for first-expired-first-out monitoring and wastage
 **`POST /api/inventory/items`**
 
 - Requires: `create_inventory`
-- Body: `code` string, `name` string, `description` string, `category_id` integer, `unit_of_measure` string, `min_stock` integer, `max_stock` integer, `classification` string, `is_assembly` boolean, `stock_entries` LotInput[]
+- Body: `code` string, `name` string, `description` string, `category_id` integer, `unit_of_measure` string, `min_stock` integer, `max_stock` integer, `classification` string, `is_assembly` boolean, `stock_entries` LotInput[], `useful_life_years` integer
 - Returns: [`ItemView`](#itemview)
 
 **`GET /api/inventory/items/available`**
@@ -1391,7 +1423,7 @@ Light list for item pickers in other modules (requests, receiving). Any signed-i
 **`PUT /api/inventory/items/{id}`**
 
 - Requires: `edit_inventory`
-- Body: `code` string, `name` string, `description` string, `category_id` integer, `unit_of_measure` string, `min_stock` integer, `max_stock` integer, `classification` string, `is_assembly` boolean, `stock_entries` LotInput[]
+- Body: `code` string, `name` string, `description` string, `category_id` integer, `unit_of_measure` string, `min_stock` integer, `max_stock` integer, `classification` string, `is_assembly` boolean, `stock_entries` LotInput[], `useful_life_years` integer
 - Returns: [`ItemView`](#itemview)
 
 **`GET /api/inventory/items/{id}/lots`**
@@ -2232,13 +2264,13 @@ Assets the signed-in person is accountable for. Everyone can see their own.
 **`POST /api/properties/{id}/issue`**
 
 - Requires: `assign_properties`, `transfer_properties`
-- Body: `to_user` integer, `reason` string, `date` date, `condition` string
+- Body: `to_user` integer, `reason` string, `date` date, `condition` string, `serviceable` boolean
 - Returns: a JSON object
 
 **`POST /api/properties/{id}/return`**
 
 - Requires: `transfer_properties`, `assign_properties`
-- Body: `to_user` integer, `reason` string, `date` date, `condition` string
+- Body: `to_user` integer, `reason` string, `date` date, `condition` string, `serviceable` boolean
 - Returns: a JSON object
 
 **`POST /api/properties/{id}/status`**
@@ -2250,7 +2282,7 @@ Assets the signed-in person is accountable for. Everyone can see their own.
 **`POST /api/properties/{id}/transfer`**
 
 - Requires: `transfer_properties`
-- Body: `to_user` integer, `reason` string, `date` date, `condition` string
+- Body: `to_user` integer, `reason` string, `date` date, `condition` string, `serviceable` boolean
 - Returns: a JSON object
 
 **`GET /api/properties/{id}/transfers`**
@@ -2887,6 +2919,22 @@ Staff with inventory rights see the whole ledger; anyone else sees only what the
 - Requires: *signed in*
 - Query: `page` (optional) default `1` integer, `status` (optional), `outstanding` (optional) default `false` boolean, `item_id` (optional) integer, `search` (optional), `mine` (optional) default `false` boolean
 - Returns: a page of [`IssueView`](#issueview)
+
+**`GET /api/semi-expendable/returns`**
+
+Receipts of returned semi-expendable property (RRSP), newest first; for one asset with property_id.
+
+- Requires: `view_inventory`, `manage_warehouse`, `add_stock`, `view_properties`, `view_reports`
+- Query: `property_id` (optional) integer
+- Returns: a list of [`ReturnView`](#returnview)
+
+**`POST /api/semi-expendable/{id}/renew`**
+
+A new ICS for what is still held: due three years after the ICS date (COA Circular 2022-004 §4.1).
+
+- Requires: `add_stock`, `manage_warehouse`
+- Body: `remarks` string
+- Returns: [`IssueView`](#issueview)
 
 **`POST /api/semi-expendable/{id}/return`**
 
@@ -3684,7 +3732,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### IssueView
 
-`id` integer, `item` ItemRef, `request_id` integer, `holder` Ref, `department` Ref, `custodian_name` string, `ics_number` string, `quantity` integer, `quantity_returned` integer, `outstanding` integer, `issued_date` date, `status` string, `remarks` string
+`id` integer, `item` ItemRef, `request_id` integer, `holder` Ref, `department` Ref, `custodian_name` string, `ics_number` string, `quantity` integer, `quantity_returned` integer, `outstanding` integer, `issued_date` date, `status` string, `remarks` string, `value_class` string, `unit_cost` BigDecimal, `useful_life_years` integer, `ics_date` date, `expires_on` date, `renew_by` date, `renewal_due` boolean, `previous_ics_number` string, `justification` string, `returns` ReturnRef[]
 
 ### ItemRef (Adjustment)
 
@@ -3720,7 +3768,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### ItemView
 
-`id` integer, `code` string, `name` string, `description` string, `category_id` integer, `category` CategoryRef, `unit_of_measure` string, `weighted_average_cost` number, `current_stock` integer, `min_stock` integer, `max_stock` integer, `classification` Classification, `classification_label` string, `is_expandable` boolean, `is_semi_expandable` boolean, `is_assembly` boolean, `is_available` boolean, `stock_status` StockStatus, `total_value` number, `suggested_order` integer, `has_photo` boolean, `stocks` StockView[], `created_at` date-time, `updated_at` date-time
+`id` integer, `code` string, `name` string, `description` string, `category_id` integer, `category` CategoryRef, `unit_of_measure` string, `weighted_average_cost` number, `current_stock` integer, `min_stock` integer, `max_stock` integer, `classification` Classification, `classification_label` string, `is_expandable` boolean, `is_semi_expandable` boolean, `is_assembly` boolean, `is_available` boolean, `stock_status` StockStatus, `total_value` number, `suggested_order` integer, `has_photo` boolean, `useful_life_years` integer, `stocks` StockView[], `created_at` date-time, `updated_at` date-time
 
 ### Label
 
@@ -3896,7 +3944,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### RequestView (Issuance)
 
-`id` integer, `request_number` string, `status` string, `priority` string, `purpose` string, `request_date` date, `department` Ref, `requester` Ref, `custodian_name` string, `ris_number` string, `ris_date` date, `ics_number` string, `ics_date` date, `par_number` string, `par_date` date, `remarks` string, `items` LineView[], `total_requested` integer, `total_issued` integer, `can_edit` boolean, `can_delete` boolean, `can_process` boolean, `can_reject` boolean, `created_at` date-time, `updated_at` date-time
+`id` integer, `request_number` string, `status` string, `priority` string, `purpose` string, `request_date` date, `department` Ref, `requester` Ref, `custodian_name` string, `ris_number` string, `ris_date` date, `ics_number` string, `ics_low_number` string, `ics_date` date, `par_number` string, `par_date` date, `remarks` string, `items` LineView[], `total_requested` integer, `total_issued` integer, `can_edit` boolean, `can_delete` boolean, `can_process` boolean, `can_reject` boolean, `created_at` date-time, `updated_at` date-time
 
 ### RequestView (Signing)
 
@@ -3917,6 +3965,14 @@ Ends a lockout from failed sign-ins before it times out.
 ### Result
 
 `columns` string[], `rows` Object[][], `truncated` boolean, `status` integer
+
+### ReturnRef
+
+`id` integer, `rrsp_number` string, `return_date` date, `quantity` integer, `serviceable` boolean
+
+### ReturnView
+
+`id` integer, `rrsp_number` string, `return_date` date, `item` ItemRef, `issue_id` integer, `property_id` integer, `quantity` integer, `serviceable` boolean, `ics_number` string, `end_user` string, `remarks` string
 
 ### RfqView
 

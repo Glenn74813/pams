@@ -67,26 +67,30 @@ public class TorPeriodReports {
                 .col(prefix + " No.", Kind.TEXT, 18).col("Date", Kind.DATE, 11).col("Property / Item No.", Kind.TEXT, 18).col("Description", Kind.TEXT, 34)
                 .col("Accountable Officer", Kind.TEXT, 22).col("Office", Kind.TEXT, 22).col("Qty", Kind.INT, 7).col("Unit Cost", Kind.MONEY, 13).col("Amount", Kind.MONEY, 13);
         List<Dated> lines = new ArrayList<>();
+        // ICS numbers come in three series: ICS- (before COA Circular 2022-004) and SPLV-/SPHV- (low- and high-valued).
+        boolean ics = "ICS".equals(prefix);
         List<Object> args = new ArrayList<>();
         String when = period.on("p.assigned_date", args);
-        args.add(0, prefix + "-%");
+        // Leading space: the text block below loses the one after "where".
+        String series = ics ? " (p.accountability_number like ? or p.accountability_number like ? or p.accountability_number like ?)" : " p.accountability_number like ?";
+        if (ics) args.addAll(0, List.of("ICS-%", "SPLV-%", "SPHV-%"));
+        else args.add(0, prefix + "-%");
         for (Map<String, Object> r : jdbc.queryForList("""
                 select p.accountability_number, p.assigned_date, p.tag_number, i.name, p.acquisition_cost, u.name as holder, d.name as office
                 from properties p join items i on i.id = p.item_id left join users u on u.id = p.assigned_to left join departments d on d.id = u.department_id
-                where p.accountability_number like ?""" + when, args.toArray())) {
+                where """ + series + when, args.toArray())) {
             BigDecimal cost = money(r.get("acquisition_cost"));
             lines.add(new Dated(date(r.get("assigned_date")), new Object[]{r.get("accountability_number"), date(r.get("assigned_date")), r.get("tag_number"), r.get("name"),
                     r.get("holder"), r.get("office"), 1, cost, cost}));
         }
-        // Issued on a request: lines of that class, unless the document already has its assets above.
-        List<Object> reqArgs = new ArrayList<>();
-        String reqWhen = period.on("r." + dateColumn, reqArgs);
-        for (Map<String, Object> r : jdbc.queryForList("select r." + numberColumn + " as number, r." + dateColumn + " as issued, i.code, i.name, "
-                + "case when ri.approved_quantity > 0 then ri.approved_quantity else ri.quantity end as qty, coalesce(ri.unit_cost, i.weighted_average_cost) as unit_cost, u.name as holder, d.name as office "
-                + "from requests r join request_items ri on ri.request_id = r.id join items i on i.id = ri.item_id "
-                + "left join users u on u.id = r.requested_by left join departments d on d.id = r.department_id "
-                + "where r." + numberColumn + " is not null and " + itemClass
-                + " and not exists (select 1 from properties x where x.accountability_number = r." + numberColumn + ")" + reqWhen, reqArgs.toArray())) {
+        // Issued on a request: lines of that class, unless the document already has its assets above. A request with both
+        // low- and high-valued semi-expendable lines has two ICS: each lists the lines of its own class (₱5,000 a unit).
+        List<String[]> docs = ics
+                ? List.of(new String[]{"ics_number", " and (r.ics_low_number is null or coalesce(ri.unit_cost, i.weighted_average_cost) > 5000)"},
+                          new String[]{"ics_low_number", " and coalesce(ri.unit_cost, i.weighted_average_cost) <= 5000"})
+                : List.<String[]>of(new String[]{numberColumn, ""});
+        for (String[] doc : docs)
+        for (Map<String, Object> r : queryRequestLines(period, doc[0], dateColumn, itemClass + doc[1])) {
             BigDecimal cost = money(r.get("unit_cost"));
             int qty = ((Number) r.get("qty")).intValue();
             lines.add(new Dated(date(r.get("issued")), new Object[]{r.get("number"), date(r.get("issued")), r.get("code"), r.get("name"), r.get("holder"), r.get("office"),
@@ -96,6 +100,17 @@ public class TorPeriodReports {
         t.total("TOTAL (" + lines.size() + " line" + (lines.size() == 1 ? "" : "s") + ")");
         t.sign("Prepared by:", signatories.resolve("property_officer"), null);
         return t;
+    }
+
+    private List<Map<String, Object>> queryRequestLines(Period period, String numberColumn, String dateColumn, String condition) {
+        List<Object> reqArgs = new ArrayList<>();
+        String reqWhen = period.on("r." + dateColumn, reqArgs);
+        return jdbc.queryForList("select r." + numberColumn + " as number, r." + dateColumn + " as issued, i.code, i.name, "
+                + "case when ri.approved_quantity > 0 then ri.approved_quantity else ri.quantity end as qty, coalesce(ri.unit_cost, i.weighted_average_cost) as unit_cost, u.name as holder, d.name as office "
+                + "from requests r join request_items ri on ri.request_id = r.id join items i on i.id = ri.item_id "
+                + "left join users u on u.id = r.requested_by left join departments d on d.id = r.department_id "
+                + "where r." + numberColumn + " is not null and " + condition
+                + " and not exists (select 1 from properties x where x.accountability_number = r." + numberColumn + ")" + reqWhen, reqArgs.toArray());
     }
 
     // ───────────────────────── property card and stock card ─────────────────────────

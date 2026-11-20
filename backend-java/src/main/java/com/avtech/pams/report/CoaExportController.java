@@ -8,6 +8,7 @@ import com.avtech.pams.report.coa.IarForm;
 import com.avtech.pams.report.coa.IirupForm;
 import com.avtech.pams.report.coa.PropertyCardForm;
 import com.avtech.pams.report.coa.RlsddpForm;
+import com.avtech.pams.report.coa.SemiExpendableForms;
 import com.avtech.pams.report.coa.RpcppeForm;
 import com.avtech.pams.report.coa.WmrForm;
 import com.avtech.pams.report.coa.IcsForm;
@@ -69,10 +70,13 @@ public class CoaExportController {
     private final WmrForm wmr;
     private final IirupForm iirup;
     private final RlsddpForm rlsddp;
+    private final SemiExpendableForms semiForms;
 
     public CoaExportController(JdbcTemplate jdbc, SettingService settings, AuditService audit, RsmiForm rsmi, StockCardForm stockCard, RpciForm rpci,
                                RpcspForm rpcsp, RisForm ris, IcsForm ics, ParForm par, IarForm iar, PtrForm ptr, AbstractOfBidsForm abstractOfBids,
-                               PropertyCardForm propertyCard, RpcppeForm rpcppe, WmrForm wmr, IirupForm iirup, RlsddpForm rlsddp) {
+                               PropertyCardForm propertyCard, RpcppeForm rpcppe, WmrForm wmr, IirupForm iirup, RlsddpForm rlsddp,
+                               SemiExpendableForms semiForms) {
+        this.semiForms = semiForms;
         this.jdbc = jdbc;
         this.settings = settings;
         this.audit = audit;
@@ -197,6 +201,57 @@ public class CoaExportController {
                 "RLSDDP_" + stamp() + ".xlsx", "RLSDDP (" + status + ")", "App\\Models\\Property", propertyId);
     }
 
+    // ───────────────────────── semi-expendable (COA Circular 2022-004) ─────────────────────────
+
+    /** Annex A.6 — Receipt of Returned Semi-Expendable Property. */
+    @GetMapping("/semi-expendable/returns/{id}/export")
+    @PreAuthorize(SLIPS)
+    public ResponseEntity<byte[]> rrsp(@PathVariable Long id, @RequestParam(name = "entity_name", required = false) String entity) {
+        String no = one("select rrsp_number from semi_expendable_returns where id = ?", "Return", id);
+        return file(semiForms.rrsp(id, entity(entity)), "RRSP_" + no + ".xlsx", "RRSP " + no, "App\\Models\\SemiExpendableReturn", id);
+    }
+
+    /** Annex A.9 — Report of Lost, Stolen, Damaged or Destroyed Semi-Expendable Property, for an ICS line or a tagged asset. */
+    @RequestMapping(value = "/reports/rlsddsp/export", method = {org.springframework.web.bind.annotation.RequestMethod.GET, org.springframework.web.bind.annotation.RequestMethod.POST})
+    @PreAuthorize(REPORTS)
+    public ResponseEntity<byte[]> rlsddsp(@RequestParam(name = "issue_id", required = false) Long issueId, @RequestParam(name = "property_id", required = false) Long propertyId,
+                                          @RequestParam String status, @RequestParam String circumstances,
+                                          @RequestParam(name = "entity_name", required = false) String entity,
+                                          @RequestParam(name = "fund_cluster", required = false) String fund,
+                                          @RequestParam(required = false) String department,
+                                          @RequestParam(name = "rlsddsp_number", required = false) String number,
+                                          @RequestParam(name = "rlsddsp_date", required = false) LocalDate date,
+                                          @RequestParam(name = "police_notified", required = false) Boolean police,
+                                          @RequestParam(name = "police_station", required = false) String policeStation,
+                                          @RequestParam(name = "police_date", required = false) LocalDate policeDate) {
+        if ((issueId == null) == (propertyId == null)) throw ApiException.validation("issue_id", "Choose the ICS line or the asset.");
+        if (!List.of("lost", "stolen", "damaged", "destroyed").contains(status)) throw ApiException.validation("status", "Choose lost, stolen, damaged or destroyed.");
+        if (circumstances.isBlank() || circumstances.length() > 2000) throw ApiException.validation("circumstances", "Describe the circumstances (up to 2,000 characters).");
+        if (propertyId != null) {
+            Boolean semi = jdbc.query("select i.is_semi_expandable from properties p join items i on i.id = p.item_id where p.id = ?",
+                    rs -> rs.next() ? rs.getBoolean(1) : null, propertyId);
+            if (semi == null) throw ApiException.notFound("Property");
+            if (!semi) throw ApiException.validation("property_id", "That asset is PPE; use the RLSDDP (Appendix 75).");
+        }
+        byte[] x = semiForms.rlsddsp(issueId, propertyId, status, circumstances.trim(), entity(entity), fund(fund), blank(department), blank(number), date,
+                police, blank(policeStation), policeDate);
+        return file(x, "RLSDDSP_" + stamp() + ".xlsx", "RLSDDSP (" + status + ")", issueId != null ? "App\\Models\\SemiExpendableIssue" : "App\\Models\\Property",
+                issueId != null ? issueId : propertyId);
+    }
+
+    /** Annex A.10 — Inventory and Inspection Report of Unserviceable Semi-Expendable Property, for a period. */
+    @GetMapping("/reports/iirusp/export")
+    @PreAuthorize(REPORTS)
+    public ResponseEntity<byte[]> iirusp(@RequestParam(name = "date_from") LocalDate from, @RequestParam(name = "date_to") LocalDate to,
+                                         @RequestParam(name = "entity_name", required = false) String entity,
+                                         @RequestParam(name = "fund_cluster", required = false) String fund,
+                                         @RequestParam(name = "accountable_officer", required = false) String officer,
+                                         @RequestParam(required = false) String designation, @RequestParam(required = false) String station) {
+        if (to.isBefore(from)) throw ApiException.validation("date_to", "The end date is before the start date.");
+        return file(semiForms.iirusp(from, to, entity(entity), fund(fund), blank(officer), blank(designation), blank(station)), "IIRUSP_" + stamp() + ".xlsx",
+                "IIRUSP " + from + " to " + to, null, null);
+    }
+
     /** The forms report what was actually disposed of: completed requests only, and for the IIRUP, assets only. */
     private void checkDisposals(List<Long> ids, String category) {
         if (ids == null || ids.isEmpty()) throw ApiException.validation("disposal_ids", "Choose at least one disposal.");
@@ -242,9 +297,12 @@ public class CoaExportController {
     @GetMapping("/requests/{id}/export-ics")
     @PreAuthorize(SLIPS)
     public ResponseEntity<byte[]> ics(@PathVariable Long id, @RequestParam(name = "entity_name", required = false) String entity,
-                                      @RequestParam(name = "fund_cluster", required = false) String fund) {
-        String no = number(id, "ics_number");
-        return file(ics.generate(id, entity(entity), fund(fund)), "ICS_" + no + ".xlsx", "ICS " + no, "App\\Models\\Request", id);
+                                      @RequestParam(name = "fund_cluster", required = false) String fund,
+                                      @RequestParam(required = false) String series) {
+        if (series != null && !series.isBlank() && !List.of("low", "high").contains(series)) throw ApiException.validation("series", "The ICS series is low or high.");
+        String s = series == null || series.isBlank() ? null : series;
+        String no = number(id, "low".equals(s) ? "ics_low_number" : "ics_number");
+        return file(ics.generate(id, entity(entity), fund(fund), s), "ICS_" + no + ".xlsx", "ICS " + no, "App\\Models\\Request", id);
     }
 
     // ───────────────────────── receiving, transfers, bidding ─────────────────────────

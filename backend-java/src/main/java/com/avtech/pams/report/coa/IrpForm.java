@@ -36,7 +36,7 @@ public class IrpForm {
     /** The IRP number printed on the form: the accountability number, else the request's PAR/ICS/request number. */
     public String number(Long requestId, String parNumber) {
         if (parNumber != null) return parNumber;
-        List<String> no = jdbc.queryForList("select coalesce(par_number, ics_number, request_number) from requests where id = ?", String.class, requestId);
+        List<String> no = jdbc.queryForList("select coalesce(par_number, ics_number, ics_low_number, request_number) from requests where id = ?", String.class, requestId);
         if (no.isEmpty()) throw ApiException.notFound("Request");
         return no.get(0);
     }

@@ -148,6 +148,8 @@ export interface Item {
   /** Same rule as Monitoring: top up to the maximum (or twice the minimum) once at or below the minimum. */
   suggested_order: number
   has_photo: boolean
+  /** Estimated useful life of a semi-expendable item (COA Circular 2022-004). */
+  useful_life_years: number | null
   stocks?: StockLot[]
   created_at: string | null
   updated_at: string | null
@@ -226,7 +228,10 @@ export interface SupplyRequest {
   custodian_name: string | null
   ris_number: string | null
   ris_date: string | null
+  /** High-valued semi-expendable lines (SPHV-); older requests have one ICS- number for all. */
   ics_number: string | null
+  /** Low-valued semi-expendable lines (SPLV-), a separate series. */
+  ics_low_number: string | null
   ics_date: string | null
   par_number: string | null
   par_date: string | null
@@ -274,7 +279,34 @@ export interface SemiExpendableIssue {
   quantity_returned: number
   outstanding: number
   issued_date: string
-  status: 'issued' | 'partially_returned' | 'returned'
+  /** expired: a low-valued ICS lapsed at the end of the useful life (COA Circular 2022-004). */
+  status: 'issued' | 'partially_returned' | 'returned' | 'expired'
+  remarks: string | null
+  /** low: ₱5,000 or less a unit (SPLV series); high: above it (SPHV). Null on lines issued before the circular was applied. */
+  value_class: 'low' | 'high' | null
+  unit_cost: number | null
+  useful_life_years: number | null
+  ics_date: string | null
+  expires_on: string | null
+  renew_by: string | null
+  renewal_due: boolean
+  previous_ics_number: string | null
+  justification: string | null
+  returns: { id: number; rrsp_number: string; return_date: string; quantity: number; serviceable: boolean }[]
+}
+
+/** A Receipt of Returned Semi-Expendable Property (RRSP, Annex A.6). */
+export interface SemiExpendableReturn {
+  id: number
+  rrsp_number: string
+  return_date: string
+  item: { id: number; code: string; name: string; unit_of_measure: string } | null
+  issue_id: number | null
+  property_id: number | null
+  quantity: number
+  serviceable: boolean
+  ics_number: string | null
+  end_user: string | null
   remarks: string | null
 }
 

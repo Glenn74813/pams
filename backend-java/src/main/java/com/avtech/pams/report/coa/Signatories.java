@@ -37,7 +37,12 @@ public class Signatories {
         String designation = SettingsController.SIGNATORY_ROLES.getOrDefault(roleKey, roleKey.replace('_', ' '));
         String v = settings.get("signatory_" + roleKey, "");
         if (v == null || !v.matches("\\d+")) return new Signatory(null, designation, null, null);
-        List<Map<String, Object>> rows = jdbc.queryForList("select name, signature_path from users where id = ?", Long.parseLong(v));
+        return ofUser(Long.parseLong(v), designation);
+    }
+
+    /** A given user with their uploaded signature, e.g. the custodian who recorded a return. */
+    public Signatory ofUser(Long userId, String designation) {
+        List<Map<String, Object>> rows = jdbc.queryForList("select name, signature_path from users where id = ?", userId);
         if (rows.isEmpty()) return new Signatory(null, designation, null, null);
         String name = (String) rows.get(0).get("name");
         String path = (String) rows.get(0).get("signature_path");

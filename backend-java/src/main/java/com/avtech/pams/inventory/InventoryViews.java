@@ -54,6 +54,7 @@ public final class InventoryViews {
             BigDecimal totalValue,
             int suggestedOrder,
             boolean hasPhoto,
+            Integer usefulLifeYears,
             @JsonInclude(JsonInclude.Include.NON_NULL) List<StockView> stocks,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt) {
@@ -71,7 +72,7 @@ public final class InventoryViews {
                     i.isAvailable(), i.stockStatus(),
                     i.getWeightedAverageCost().multiply(BigDecimal.valueOf(Math.max(0, i.getCurrentStock())))
                             .setScale(2, RoundingMode.HALF_UP),
-                    i.suggestedOrder(), i.hasPhoto(), stocks, Times.toOffset(i.getCreatedAt()), Times.toOffset(i.getUpdatedAt()));
+                    i.suggestedOrder(), i.hasPhoto(), i.getUsefulLifeYears(), stocks, Times.toOffset(i.getCreatedAt()), Times.toOffset(i.getUpdatedAt()));
         }
     }
 

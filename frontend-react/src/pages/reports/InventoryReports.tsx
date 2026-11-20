@@ -279,7 +279,20 @@ export function RisReport() {
                   <td>{r.status.replace('_', ' ')}</td>
                   <td className="nowrap">
                     <ExcelButton path={`/requests/${r.id}/export-ris`} name={`RIS_${r.ris_number ?? r.request_number}.xlsx`} label="RIS" />{' '}
-                    <ExcelButton path={`/requests/${r.id}/export-ics`} name={`ICS_${r.ics_number ?? r.request_number}.xlsx`} label="ICS" />{' '}
+                    {r.ics_low_number && (
+                      <>
+                        <ExcelButton path={`/requests/${r.id}/export-ics?series=low`} name={`ICS_${r.ics_low_number}.xlsx`} label="ICS (low)" />{' '}
+                      </>
+                    )}
+                    {(r.ics_number || !r.ics_low_number) && (
+                      <>
+                        <ExcelButton
+                          path={r.ics_low_number ? `/requests/${r.id}/export-ics?series=high` : `/requests/${r.id}/export-ics`}
+                          name={`ICS_${r.ics_number ?? r.request_number}.xlsx`}
+                          label={r.ics_low_number ? 'ICS (high)' : 'ICS'}
+                        />{' '}
+                      </>
+                    )}
                     <ExcelButton path={`/requests/${r.id}/export-par`} name={`PAR_${r.request_number}.xlsx`} label="PAR" />
                   </td>
                 </tr>

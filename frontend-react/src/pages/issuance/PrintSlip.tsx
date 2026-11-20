@@ -2,25 +2,34 @@ import type { InventoryConfig, SupplyRequest } from '../../api/types'
 import { formatDate, formatPeso, formatQty } from '../../lib/format'
 import { SlipLogos } from '../../components/SlipLogos'
 
-export type SlipKind = 'ris' | 'ics' | 'par'
+/** icsl: the ICS of low-valued semi-expendable lines (SPLV series). */
+export type SlipKind = 'ris' | 'ics' | 'icsl' | 'par'
 
 const TITLE: Record<SlipKind, string> = {
   ris: 'REQUISITION AND ISSUE SLIP',
   ics: 'INVENTORY CUSTODIAN SLIP',
+  icsl: 'INVENTORY CUSTODIAN SLIP',
   par: 'PROPERTY ACKNOWLEDGMENT RECEIPT',
 }
-const APPENDIX: Record<SlipKind, string> = { ris: 'Appendix 63', ics: 'Appendix 59', par: 'Appendix 71' }
+const APPENDIX: Record<SlipKind, string> = { ris: 'Appendix 63', ics: 'Appendix 59', icsl: 'Appendix 59', par: 'Appendix 71' }
 
 /**
  * Printable COA slip for an issued request. RIS lists every line; ICS only semi-expendable lines;
  * PAR only PPE lines. Unit costs are those at the time of issue.
  */
 export function PrintSlip({ request: r, kind, config }: { request: SupplyRequest; kind: SlipKind; config?: InventoryConfig }) {
+  // With separate low- and high-valued ICS (₱5,000 a unit, COA Circular 2022-004), each slip lists its own class.
+  const split = !!r.ics_low_number || (r.ics_number ?? '').startsWith('SPHV-')
+  const inClass = (cost: number | null) => !split || (kind === 'icsl' ? (cost ?? 0) <= 5000 : (cost ?? 0) > 5000)
   const lines = r.items.filter((l) =>
-    kind === 'ris' ? true : kind === 'ics' ? l.classification === 'semi_expendable' && l.approved_quantity > 0 : l.classification === 'ppe' && l.approved_quantity > 0,
+    kind === 'ris'
+      ? true
+      : kind === 'ics' || kind === 'icsl'
+        ? l.classification === 'semi_expendable' && l.approved_quantity > 0 && inClass(l.unit_cost)
+        : l.classification === 'ppe' && l.approved_quantity > 0,
   )
-  const number = kind === 'ris' ? r.ris_number : kind === 'ics' ? r.ics_number : r.par_number
-  const date = kind === 'ris' ? r.ris_date : kind === 'ics' ? r.ics_date : r.par_date
+  const number = kind === 'ris' ? r.ris_number : kind === 'ics' ? r.ics_number : kind === 'icsl' ? r.ics_low_number : r.par_number
+  const date = kind === 'ris' ? r.ris_date : kind === 'ics' || kind === 'icsl' ? r.ics_date : r.par_date
   const holder = r.custodian_name || r.requester?.name || ''
 
   return (
@@ -41,7 +50,7 @@ export function PrintSlip({ request: r, kind, config }: { request: SupplyRequest
           </span>
         )}
         <span>
-          {kind.toUpperCase()} No.: <strong>{number ?? '—'}</strong>
+          {kind === 'icsl' ? 'ICS' : kind.toUpperCase()} No.: <strong>{number ?? '—'}</strong>
         </span>
         <span>
           Date: <strong>{formatDate(date)}</strong>
@@ -86,7 +95,7 @@ export function PrintSlip({ request: r, kind, config }: { request: SupplyRequest
               <th>Unit cost</th>
               <th>Total cost</th>
               <th>Description</th>
-              <th>{kind === 'ics' ? 'Inventory Item No.' : 'Property No.'}</th>
+              <th>{kind !== 'par' ? 'Inventory Item No.' : 'Property No.'}</th>
             </tr>
           </thead>
           <tbody>

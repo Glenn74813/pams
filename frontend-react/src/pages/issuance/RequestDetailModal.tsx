@@ -32,7 +32,11 @@ export function RequestDetailModal({ requestId, onClose, onChanged }: Props) {
               ‹ Back
             </button>
             <span>
-              <ExcelButton path={`/requests/${r.id}/export-${slip}`} name={`${slip.toUpperCase()}_${r.request_number}.xlsx`} label={`${slip.toUpperCase()} (Excel)`} />{' '}
+              <ExcelButton
+                path={slip === 'icsl' ? `/requests/${r.id}/export-ics?series=low` : slip === 'ics' && r.ics_low_number ? `/requests/${r.id}/export-ics?series=high` : `/requests/${r.id}/export-${slip}`}
+                name={`${slip === 'icsl' ? 'ICS' : slip.toUpperCase()}_${(slip === 'icsl' ? r.ics_low_number : slip === 'ics' ? r.ics_number : null) ?? r.request_number}.xlsx`}
+                label={`${slip === 'icsl' ? 'ICS' : slip.toUpperCase()} (Excel)`}
+              />{' '}
               <button className="btn btn-primary btn-sm" onClick={() => window.print()}>
                 🖨 Print
               </button>
@@ -50,6 +54,9 @@ function Details({ r, onSlip, onChanged }: { r: SupplyRequest; onSlip: (k: SlipK
   const [qty, setQty] = useState<Record<number, string>>(() =>
     Object.fromEntries(r.items.map((l) => [l.id, String(Math.min(l.quantity, Math.max(0, l.usable_stock)))])),
   )
+  const [why, setWhy] = useState<Record<number, string>>({})
+  // Lines refused because the requester still holds the item: they need a reason to issue another (COA Circular 2022-004).
+  const [needsWhy, setNeedsWhy] = useState<number[]>([])
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -58,12 +65,18 @@ function Details({ r, onSlip, onChanged }: { r: SupplyRequest; onSlip: (k: SlipK
     mutationFn: () => {
       const decisions: Decision[] = r.items.map((l) => {
         const n = Number(qty[l.id]) || 0
-        return n > 0 ? { id: l.id, status: 'approved', approved_quantity: n } : { id: l.id, status: 'rejected' }
+        return n > 0 ? { id: l.id, status: 'approved', approved_quantity: n, justification: why[l.id]?.trim() || undefined } : { id: l.id, status: 'rejected' }
       })
       return requestsApi.process(r.id, decisions)
     },
     onSuccess: (res) => onChanged(`${res.data.request_number} ${res.data.status.replace('_', ' ')} — ${res.data.ris_number ?? ''}`, res.warnings),
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not process the request.'),
+    onError: (err) => {
+      setError(err instanceof ApiError ? err.message : 'Could not process the request.')
+      if (err instanceof ApiError) {
+        const lines = Object.keys(err.fieldErrors).map((k) => /^items\.(\d+)\.justification$/.exec(k)?.[1]).filter(Boolean).map(Number)
+        if (lines.length) setNeedsWhy((n) => [...new Set([...n, ...lines])])
+      }
+    },
   })
   const reject = useMutation({
     mutationFn: () => requestsApi.reject(r.id, reason),
@@ -100,6 +113,11 @@ function Details({ r, onSlip, onChanged }: { r: SupplyRequest; onSlip: (k: SlipK
               {r.ris_number && (
                 <button className="btn btn-outline btn-sm" onClick={() => onSlip('ris')}>
                   RIS {r.ris_number}
+                </button>
+              )}
+              {r.ics_low_number && (
+                <button className="btn btn-outline btn-sm" onClick={() => onSlip('icsl')}>
+                  ICS {r.ics_low_number}
                 </button>
               )}
               {r.ics_number && (
@@ -140,6 +158,16 @@ function Details({ r, onSlip, onChanged }: { r: SupplyRequest; onSlip: (k: SlipK
               <tr key={l.id}>
                 <td>
                   <span className="mono">{l.code}</span> {l.name}
+                  {r.can_process && needsWhy.includes(l.id) && (
+                    <input
+                      className="why-input"
+                      placeholder="Reason for issuing another one"
+                      aria-label={`Reason for issuing another ${l.name}`}
+                      value={why[l.id] ?? ''}
+                      maxLength={500}
+                      onChange={(e) => setWhy((w) => ({ ...w, [l.id]: e.target.value }))}
+                    />
+                  )}
                 </td>
                 <td>{l.classification === 'ppe' ? 'PPE' : l.classification === 'semi_expendable' ? 'Semi-exp.' : 'Consumable'}</td>
                 <td className="num">

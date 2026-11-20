@@ -25,6 +25,7 @@ import type {
   InspectionReport,
   Item,
   SemiExpendableIssue,
+  SemiExpendableReturn,
   StockAdjustment,
   StockCard,
   StockLot,
@@ -167,6 +168,8 @@ export interface ItemInput {
   classification: Classification
   is_assembly: boolean
   stock_entries?: LotInput[]
+  /** 0 clears it. */
+  useful_life_years?: number
 }
 
 export interface ItemFilters {
@@ -258,6 +261,8 @@ export interface Decision {
   id: number
   status: 'approved' | 'rejected'
   approved_quantity?: number
+  /** Why a semi-expendable item goes to someone who still holds one (COA Circular 2022-004 §4.10). */
+  justification?: string
 }
 
 type Processed = { message: string; data: SupplyRequest; warnings: string[] }
@@ -291,6 +296,8 @@ export const semiExpendableApi = {
     }),
   recordReturn: (id: number, input: { quantity: number; restock: boolean; remarks?: string }) =>
     api<SemiExpendableIssue>('POST', `/semi-expendable/${id}/return`, input),
+  renew: (id: number) => api<SemiExpendableIssue>('POST', `/semi-expendable/${id}/renew`, {}),
+  returns: (propertyId?: number) => api<SemiExpendableReturn[]>('GET', '/semi-expendable/returns', undefined, { params: { property_id: propertyId } }),
 }
 
 // ── Assets, disposal, gate pass ──
@@ -311,6 +318,8 @@ export interface MoveInput {
   reason: string
   date?: string
   condition?: string
+  /** A returned semi-expendable asset: whether it can be re-issued (else it goes on the IIRUSP). */
+  serviceable?: boolean
 }
 
 export const assetsApi = {

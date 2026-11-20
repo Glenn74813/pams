@@ -76,7 +76,7 @@ public class IssuanceController {
 
     public record RequestView(Long id, String requestNumber, String status, String priority, String purpose, LocalDate requestDate,
                               Ref department, Ref requester, String custodianName, String risNumber, LocalDate risDate,
-                              String icsNumber, LocalDate icsDate, String parNumber, LocalDate parDate, String remarks,
+                              String icsNumber, String icsLowNumber, LocalDate icsDate, String parNumber, LocalDate parDate, String remarks,
                               List<LineView> items, int totalRequested, int totalIssued,
                               boolean canEdit, boolean canDelete, boolean canProcess, boolean canReject,
                               OffsetDateTime createdAt, OffsetDateTime updatedAt) {
@@ -200,7 +200,7 @@ public class IssuanceController {
             out.put(r, new RequestView(r.getId(), r.getRequestNumber(), r.getStatus(), r.getPriority(), r.getPurpose(), r.getRequestDate(),
                     r.getDepartmentId() == null ? null : new Ref(r.getDepartmentId(), deptNames.get(r.getDepartmentId())),
                     r.getRequestedBy() == null ? null : new Ref(r.getRequestedBy(), userNames.get(r.getRequestedBy())),
-                    r.getCustodianName(), r.getRisNumber(), r.getRisDate(), r.getIcsNumber(), r.getIcsDate(),
+                    r.getCustodianName(), r.getRisNumber(), r.getRisDate(), r.getIcsNumber(), r.getIcsLowNumber(), r.getIcsDate(),
                     r.getParNumber(), r.getParDate(), r.getRemarks(), lines,
                     lines.stream().mapToInt(LineView::quantity).sum(), lines.stream().mapToInt(LineView::approvedQuantity).sum(),
                     pending && (editAny || (own && editOwn)),

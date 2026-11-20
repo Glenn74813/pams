@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
-import { assetsApi, inventoryApi } from '../../api/endpoints'
+import { assetsApi, inventoryApi, semiExpendableApi } from '../../api/endpoints'
 import type { Asset, AssetMove } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { formatDate, formatPeso, today } from '../../lib/format'
@@ -35,6 +35,8 @@ export function AssetDetailModal({ assetId, onClose, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null)
   const asset = useQuery({ queryKey: ['asset', assetId], queryFn: () => assetsApi.get(assetId) })
   const history = useQuery({ queryKey: ['asset-history', assetId], queryFn: () => assetsApi.history(assetId), enabled: tab === 'history' })
+  const semi = asset.data?.item?.classification === 'semi_expendable'
+  const receipts = useQuery({ queryKey: ['asset-rrsp', assetId], queryFn: () => semiExpendableApi.returns(assetId), enabled: tab === 'history' && semi })
   const dep = useQuery({ queryKey: ['asset-dep', assetId], queryFn: () => assetsApi.depreciation(assetId), enabled: tab === 'depreciation' })
   const gates = useQuery({ queryKey: ['asset-gates', assetId], queryFn: () => assetsApi.gatePasses(assetId), enabled: tab === 'gate', retry: false })
   const config = useQuery({ queryKey: ['inventory-config'], queryFn: inventoryApi.config })
@@ -263,6 +265,10 @@ export function AssetDetailModal({ assetId, onClose, onChanged }: Props) {
                         {m.transfer_type === 'transfer' && can('view_properties') && (
                           <ExcelButton path={`/properties/transfers/${m.id}/export`} name={`PTR_${m.reference_number ?? m.id}.xlsx`} label="PTR" />
                         )}
+                        {m.transfer_type === 'return' &&
+                          receipts.data
+                            ?.filter((x) => x.rrsp_number === m.reference_number)
+                            .map((x) => <ExcelButton key={x.id} path={`/semi-expendable/returns/${x.id}/export`} name={`RRSP_${x.rrsp_number}.xlsx`} label="RRSP" />)}
                       </td>
                     </tr>
                   ))}
@@ -379,10 +385,12 @@ function MoveForm({ asset, kind, onCancel, onDone }: { asset: Asset; kind: 'tran
   const [reason, setReason] = useState('')
   const [date, setDate] = useState(today())
   const [condition, setCondition] = useState(asset.condition)
+  const [serviceable, setServiceable] = useState(true)
+  const semi = asset.item?.classification === 'semi_expendable'
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: () => {
-      const input = { to_user: to ? Number(to) : undefined, reason, date, condition }
+      const input = { to_user: to ? Number(to) : undefined, reason, date, condition, serviceable: kind === 'return' && semi ? serviceable : undefined }
       return kind === 'transfer' ? assetsApi.transfer(asset.id, input) : kind === 'return' ? assetsApi.turnIn(asset.id, input) : assetsApi.issue(asset.id, input)
     },
     onSuccess: (r) => onDone(r.message, r.transfer),
@@ -420,6 +428,12 @@ function MoveForm({ asset, kind, onCancel, onDone }: { asset: Asset; kind: 'tran
               ))}
             </select>
           </div>
+        )}
+        {kind === 'return' && semi && (
+          <label className="checkbox-line span-3">
+            <input type="checkbox" checked={serviceable} onChange={(e) => setServiceable(e.target.checked)} /> Serviceable (can be re-issued). Untick if it goes for
+            disposal: it is then listed on the IIRUSP.
+          </label>
         )}
         <div className="field span-3">
           <label htmlFor="mv-reason">Reason {kind !== 'issue' && '*'}</label>

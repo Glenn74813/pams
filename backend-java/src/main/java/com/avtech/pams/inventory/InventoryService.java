@@ -69,7 +69,7 @@ public class InventoryService {
 
     public record ItemInput(String code, String name, String description, Long categoryId, String unitOfMeasure,
                             Integer minStock, Integer maxStock, String classification, Boolean isAssembly,
-                            List<LotInput> stockEntries) {
+                            List<LotInput> stockEntries, Integer usefulLifeYears) {
     }
 
     public record TransferInput(Long stockId, String toLocation, Integer quantity, LocalDate transferDate, String remarks) {
@@ -345,6 +345,11 @@ public class InventoryService {
         }
         item.setClassification(cls);
         item.setAssembly(assembly);
+        // 0 clears it. Only semi-expendable items use it: a low-valued ICS lapses at the end of the useful life.
+        if (in.usefulLifeYears() != null) {
+            if (in.usefulLifeYears() < 0 || in.usefulLifeYears() > 50) throw ApiException.validation("useful_life_years", "The estimated useful life is 1 to 50 years.");
+            item.setUsefulLifeYears(in.usefulLifeYears() == 0 ? null : in.usefulLifeYears());
+        }
     }
 
     private void validateLot(LotInput l) {
@@ -447,6 +452,7 @@ public class InventoryService {
         m.put("max_stock", i.getMaxStock());
         m.put("classification", i.classification().key());
         m.put("is_assembly", i.isAssembly());
+        m.put("useful_life_years", i.getUsefulLifeYears());
         m.put("current_stock", i.getCurrentStock());
         m.put("weighted_average_cost", i.getWeightedAverageCost() == null ? null : i.getWeightedAverageCost().toPlainString());
         return m;

@@ -34,8 +34,8 @@ export const assetArticles: Article[] = [
         'Transfer, return and re-issue',
         p('Click the tag number to open the asset, then:'),
         list(
-          '**➜ Transfer** (asset in use): choose **To**, **Date** and **Reason**. Creates a Property Transfer Report (PTR).',
-          '**↩ Record return**: choose **Date**, **Condition** and **Reason**. Creates a Property Return Slip (PPE) or Receipt of Returned Semi-Expendable Property (RRSP). The asset becomes Available with no holder.',
+          '**➜ Transfer** (asset in use): choose **To**, **Date** and **Reason**. Creates a Property Transfer Report (PTR). A semi-expendable asset also gets a new ICS, since a change of custodian renews it (COA Circular 2022-004).',
+          '**↩ Record return**: choose **Date**, **Condition** and **Reason** (and, for semi-expendable, whether it is **Serviceable**). Creates a Property Return Slip (PPE) or Receipt of Returned Semi-Expendable Property (RRSP, numbered YYYY-MM-NNN; download it from the history). The asset becomes Available with no holder; an unserviceable one is listed on the IIRUSP.',
           '**Issue to someone** (available, no holder): choose **To**, **Date** and an optional **Reason**. Creates a new PAR or ICS.',
         ),
         p('After each movement the printable slip opens. Holders are notified of transfers and returns.'),

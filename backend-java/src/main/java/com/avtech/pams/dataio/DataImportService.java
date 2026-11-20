@@ -317,7 +317,7 @@ public class DataImportService {
                 List<LotInput> lots = p.quantity() == null ? List.of() : List.of(new LotInput(null, null, null, null, null, p.quantity(),
                         p.unitCost(), null, p.location(), null, null, LocalDate.now(Times.ZONE)));
                 Item item = inventory.create(new ItemInput(p.code(), p.name(), p.description(), categoryId, p.unitOfMeasure(),
-                        p.minStock(), p.maxStock(), p.classification(), p.assembly(), lots));
+                        p.minStock(), p.maxStock(), p.classification(), p.assembly(), lots, null));
                 m.put("id", item.getId());
                 m.put("key", item.getCode() + " " + item.getName());
             }

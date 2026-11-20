@@ -1398,23 +1398,35 @@ No printed form; every approved adjustment appears on the item's stock card.
 
 ## Semi-Expendable Property
 
-The ledger of semi-expendable items issued under an ICS: who holds what, and returns back to stock.
+Semi-expendable items issued under an ICS, following COA Circular 2022-004: low- and high-valued series, useful life, three-year renewal, returns (RRSP) and loss reports (RLSDDSP).
 
 ### Who can use it
 
 - The page opens for view_inventory, manage_warehouse or add_stock.
-- Record a return: add_stock or manage_warehouse.
+- Record a return, renew an ICS or report a loss: add_stock or manage_warehouse.
 
 ### What it is for
 
 Records are created automatically when semi-expendable lines are issued through Issuance. Search by holder or ICS number; **Only still with holders** is on by default.
 
-### Record a return
+### How COA Circular 2022-004 is applied
+
+- **Low-valued** items cost ₱5,000 or less a unit; **high-valued** items cost more (and less than the ₱50,000 capitalization threshold). Each has its own ICS series: **SPLV-YYYY-MM-NNNN** and **SPHV-YYYY-MM-NNNN**, one serial for the whole year. A request with both gets two ICS.
+- Each semi-expendable item has an **Estimated useful life** (Items → edit the item). It is printed on the ICS.
+- A **low-valued** ICS lapses when the useful life ends: a daily job marks the line "Useful life ended", the holder is told, and their accountability ends. A **high-valued** ICS ends only when the item is returned or relief from accountability is granted.
+- Every ICS is **renewed every three years**. Lines due within 30 days show "Renew by … — due", and the supply office is notified. **Renew ICS** gives a new number of the same series and keeps the old one.
+- Issuing an item to someone who still holds one needs a **reason**: the approver is asked for it in the request (the reason shows on the line).
+
+### Record a return (RRSP)
 
 1. Click **Record return** on the row.
 2. Enter the **Quantity returned** (up to what is outstanding).
-3. Choose the **Condition**: "Serviceable — put back in stock" adds a lot at the average cost (location "Returned (semi-expendable)") and records it on the stock card; "Unserviceable — record for disposal" only logs it.
-4. Add **Remarks** and save.
+3. Choose the **Condition**: "Serviceable — put back in stock" adds a lot at the average cost (location "Returned (semi-expendable)") and records it on the stock card; "Unserviceable — record for disposal" lists it on the IIRUSP.
+4. Add **Remarks** and save. Every return gets a Receipt of Returned Semi-Expendable Property numbered YYYY-MM-NNN; download it from the row. A full return cancels the ICS.
+
+### Report a loss (RLSDDSP)
+
+**Report loss** makes the Report of Lost, Stolen, Damaged or Destroyed Semi-Expendable Property (Annex A.9) for the line: choose the status, whether the police were notified, and describe the circumstances. The accountable officer files it within 30 days, signed and notarized; it supports the request for relief from accountability.
 
 ### Statuses and what moves them
 
@@ -1422,15 +1434,16 @@ Records are created automatically when semi-expendable lines are issued through 
 |---|---|
 | With holder | Nothing returned |
 | Partly returned | Some returned |
-| Returned | All returned |
+| Returned | All returned; the ICS is cancelled |
+| Useful life ended | Low-valued line whose useful life ended; the ICS is cancelled |
 
 ### Forms and documents produced
 
-No forms on this page. The ICS is printed from the request in Issuance; the RPCSP is in Reports.
+RRSP (Annex A.6) and RLSDDSP (Annex A.9) from this page. The ICS is printed from the request in Issuance; the RegSPI, RSPI, RPCSP and IIRUSP (Annex A.10) are in Reports.
 
 ### Tips
 
-- Semi-expendable units registered one by one with tags are managed in Assets instead (with the RRSP return slip).
+- Semi-expendable units registered one by one with tags are managed in Assets: they get an ICS of the right series, a new ICS when they are transferred, and an RRSP when returned.
 
 <a id="monitoring"></a>
 
@@ -1617,8 +1630,8 @@ All units share one PAR (PPE) or ICS (semi-expendable) number. They leave the st
 
 Click the tag number to open the asset, then:
 
-- **➜ Transfer** (asset in use): choose **To**, **Date** and **Reason**. Creates a Property Transfer Report (PTR).
-- **↩ Record return**: choose **Date**, **Condition** and **Reason**. Creates a Property Return Slip (PPE) or Receipt of Returned Semi-Expendable Property (RRSP). The asset becomes Available with no holder.
+- **➜ Transfer** (asset in use): choose **To**, **Date** and **Reason**. Creates a Property Transfer Report (PTR). A semi-expendable asset also gets a new ICS, since a change of custodian renews it (COA Circular 2022-004).
+- **↩ Record return**: choose **Date**, **Condition** and **Reason** (and, for semi-expendable, whether it is **Serviceable**). Creates a Property Return Slip (PPE) or Receipt of Returned Semi-Expendable Property (RRSP, numbered YYYY-MM-NNN; download it from the history). The asset becomes Available with no holder; an unserviceable one is listed on the IIRUSP.
 - **Issue to someone** (available, no holder): choose **To**, **Date** and an optional **Reason**. Creates a new PAR or ICS.
 
 After each movement the printable slip opens. Holders are notified of transfers and returns.

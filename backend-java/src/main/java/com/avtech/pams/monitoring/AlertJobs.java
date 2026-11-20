@@ -45,13 +45,14 @@ public class AlertJobs {
     private static final Logger log = LoggerFactory.getLogger(AlertJobs.class);
 
     public static final List<String> JOBS = List.of("low_stock", "expiring_stock", "procurement_deadlines", "contracts", "supplier_documents",
-            "procurement_schedule", "depreciation", "rsmi", "clean_notifications", "backup");
+            "procurement_schedule", "depreciation", "rsmi", "clean_notifications", "backup", "semi_expendable");
 
     public static final Map<String, String> SCHEDULE = Map.ofEntries(
             Map.entry("low_stock", "Daily 08:45"), Map.entry("expiring_stock", "Daily 08:50"), Map.entry("procurement_deadlines", "Daily 08:15"),
             Map.entry("contracts", "Daily 08:30"), Map.entry("supplier_documents", "Daily 08:40"),
             Map.entry("procurement_schedule", "08:20 on the first day of each quarter"), Map.entry("depreciation", "01:00 on the first day of each month"),
-            Map.entry("rsmi", "23:59 on the last day of each month"), Map.entry("clean_notifications", "Sundays 03:00"), Map.entry("backup", "Daily 02:00"));
+            Map.entry("rsmi", "23:59 on the last day of each month"), Map.entry("clean_notifications", "Sundays 03:00"), Map.entry("backup", "Daily 02:00"),
+            Map.entry("semi_expendable", "Daily 07:30"));
 
     private static final List<String> STOCK_PEOPLE = List.of("manage_warehouse", "create_adjustments", "approve_adjustments", "view_monitoring");
     // Not create_procurement: End Users hold it to raise purchase requests.
@@ -131,6 +132,7 @@ public class AlertJobs {
                 case "clean_notifications" -> cleanNotifications();
                 case "backup" -> backup();
                 case "rsmi" -> rsmi();
+                case "semi_expendable" -> semiExpendable();
                 default -> throw new IllegalArgumentException("Unknown job " + job);
             };
         } catch (RuntimeException e) {
@@ -169,7 +171,49 @@ public class AlertJobs {
     @Scheduled(cron = "0 0 2 * * *", zone = Times.ZONE_ID)
     void dailyBackup() { log.info("backup: {}", run("backup")); }
 
+    @Scheduled(cron = "0 30 7 * * *", zone = Times.ZONE_ID)
+    void dailySemiExpendable() { log.info("semi_expendable: {}", run("semi_expendable")); }
+
     // ───────────────────────── jobs ─────────────────────────
+
+    private static final String SEMI = "App\\Models\\SemiExpendableIssue";
+
+    /**
+     * COA Circular 2022-004: a low-valued ICS is cancelled when the item's estimated useful life ends, which ends the
+     * holder's accountability (§4.10); and an ICS is due for renewal three years after its date (§4.1). Renewals due within
+     * 30 days are flagged to the supply office (30-day cooldown per ICS line).
+     */
+    String semiExpendable() {
+        LocalDate today = LocalDate.now(Times.ZONE);
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(Times.now());
+        int[] n = {0, 0, 0};
+        List<Map<String, Object>> lapsed = jdbc.queryForList("""
+                select s.id, s.issued_to, s.ics_number, i.name, s.expires_on from semi_expendable_issues s join items i on i.id = s.item_id
+                where s.expires_on <= ? and s.status in ('issued', 'partially_returned') order by s.id""", java.sql.Date.valueOf(today));
+        for (Map<String, Object> r : lapsed) {
+            long id = ((Number) r.get("id")).longValue();
+            tx.executeWithoutResult(st -> jdbc.update("update semi_expendable_issues set status = 'expired', renew_by = null, updated_at = ? where id = ?", now, id));
+            n[0]++;
+            if (r.get("issued_to") instanceof Number holder) {
+                notifications.notifyUser(holder.longValue(), "semi_expendable_lapsed", "ICS cancelled — end of useful life",
+                        "Your accountability for " + r.get("name") + " under ICS " + r.get("ics_number") + " ended on " + r.get("expires_on")
+                                + ", the end of its estimated useful life (COA Circular 2022-004). Return it to the supply office if it is unserviceable.", SEMI, id);
+            }
+        }
+        jdbc.query("""
+                select s.id, s.ics_number, i.name, s.custodian_name, s.renew_by from semi_expendable_issues s join items i on i.id = s.item_id
+                where s.renew_by <= ? and s.status in ('issued', 'partially_returned') order by s.renew_by""", rs -> {
+            n[1]++;
+            long id = rs.getLong(1);
+            if (recentlyAlerted("ics_renewal", SEMI, id, 30)) return;
+            notifications.notifyPermission(STOCK_PEOPLE, null, "ics_renewal", "ICS due for renewal",
+                    "ICS " + rs.getString(2) + " for " + rs.getString(3) + (rs.getString(4) == null ? "" : " held by " + rs.getString(4))
+                            + " is due for renewal on " + rs.getDate(5) + " (every three years, COA Circular 2022-004). Renew it under Requests → Semi-expendable.", SEMI, id);
+            n[2]++;
+        }, java.sql.Date.valueOf(today.plusDays(30)));
+        return n[0] + " low-valued ICS line(s) lapsed at the end of their useful life; " + n[1] + " ICS line(s) due for renewal within 30 days, "
+                + n[2] + " alerted.";
+    }
 
     String lowStock() {
         int[] n = {0, 0};
