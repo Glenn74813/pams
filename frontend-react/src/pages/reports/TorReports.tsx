@@ -22,6 +22,8 @@ interface TorOptions {
   accountability_numbers: { accountability_number: string; holder: string | null; assets: number }[]
   semi_expendable_transfers: { id: number; reference_number: string | null; transfer_date: string; tag_number: string; item_name: string; from_name: string | null; to_name: string | null }[]
   cnas_lines: { id: number; cnas_number: string | null; cnas_date: string | null; description: string; apr_number: string }[]
+  categories: (Named & { parent_id: number | null; account_code: string | null })[]
+  inspection_reports: { id: number; iar_number: string; delivery_date: string; po_number: string; supplier: string }[]
 }
 
 const torOptions = () => api<TorOptions>('GET', '/reports/tor/options')
@@ -119,7 +121,7 @@ function lastDayOf(ym: string) {
   return `${ym}-${String(d).padStart(2, '0')}`
 }
 
-function RangeReport({ id, title, code, hint, path, name, optional, office, supplier, options, extra, extraParams }: {
+function RangeReport({ id, title, code, hint, path, name, optional, office, supplier, options, extra, extraParams, ready = true }: {
   id: string
   title: string
   code?: string
@@ -135,6 +137,8 @@ function RangeReport({ id, title, code, hint, path, name, optional, office, supp
   /** More filter fields for this report. */
   extra?: React.ReactNode
   extraParams?: Record<string, string | undefined>
+  /** False while a required extra filter is still empty. */
+  ready?: boolean
 }) {
   const [kind, setKind] = useState<PeriodKind>('dates')
   const [month, setMonth] = useState(today().slice(0, 7))
@@ -196,7 +200,7 @@ function RangeReport({ id, title, code, hint, path, name, optional, office, supp
         params={{ from: from || undefined, to: to || undefined, department_id: dept || undefined, supplier_id: supplierId || undefined, ...extraParams, format }}
         name={`${name}.${format}`}
         label="Download"
-        disabled={bad || (!optional && (!from || !to))}
+        disabled={!ready || bad || (!optional && (!from || !to))}
       />
       {bad && <span className="small" style={{ color: 'var(--danger)' }}>The end date is before the start date.</span>}
     </Section>
@@ -389,6 +393,83 @@ function PifReport({ options }: { options?: TorOptions }) {
   )
 }
 
+/** Receipts and issuances, or monthly issuances, of one category of supplies (e.g. IT supplies, common supplies). */
+function CategoryReport({ id, title, hint, path, name, options }: { id: string; title: string; hint: string; path: string; name: string; options?: TorOptions }) {
+  const [category, setCategory] = useState('')
+  const cats = options?.categories ?? []
+  const byId = new Map(cats.map((c) => [c.id, c]))
+  const label = (c: Named & { parent_id: number | null }) => (c.parent_id && byId.get(c.parent_id) ? `${byId.get(c.parent_id)!.name} › ${c.name}` : c.name)
+  return (
+    <RangeReport id={id} title={title} hint={hint} path={path} name={name} options={options} ready={!!category} extraParams={{ category_id: category || undefined }}
+      extra={
+        <div className="field" style={{ minWidth: 240 }}>
+          <label htmlFor={`${id}-cat`}>Category *</label>
+          <SearchSelect id={`${id}-cat`} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Choose a category, e.g. IT supplies">
+            {cats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {label(c)}
+              </option>
+            ))}
+          </SearchSelect>
+        </div>
+      }
+    />
+  )
+}
+
+/** PRs returned and not resubmitted, or never submitted, left for some days. */
+function DisregardedPrs({ options }: { options?: TorOptions }) {
+  const [days, setDays] = useState('30')
+  return (
+    <RangeReport id="tor-disregarded" title="Summary of Disregarded PRs" hint="PRs returned to the requester and not resubmitted, or drafted and never submitted, with no action for the days given. Dates filter on the PR date."
+      path="/reports/registers/disregarded-prs/export" name="Disregarded_PRs" office options={options} ready={/^\d+$/.test(days)} extraParams={{ idle_days: days || undefined }}
+      extra={
+        <div className="field" style={{ maxWidth: 140 }}>
+          <label htmlFor="tor-disregarded-days">No action for (days)</label>
+          <input id="tor-disregarded-days" type="number" min={0} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />
+        </div>
+      }
+    />
+  )
+}
+
+/** COA Request for Inspection of a delivery, from its IAR. */
+function CoaRfi({ options }: { options?: TorOptions }) {
+  const [id, setId] = useState('')
+  const [place, setPlace] = useState('')
+  const list = options?.inspection_reports ?? []
+  const iar = list.find((r) => String(r.id) === id)
+  return (
+    <Section title="COA Request for Inspection" code="COA-RFI" hint="The request to the COA Audit Team to inspect a delivery: PO, supplier, invoice, date and place of delivery and the items delivered, from its IAR.">
+      <div className="field" style={{ minWidth: 340 }}>
+        <label htmlFor="tor-rfi">Delivery (IAR)</label>
+        <SearchSelect id="tor-rfi" value={id} onChange={(e) => setId(e.target.value)} placeholder={list.length === 0 ? 'No deliveries recorded' : 'Choose a delivery'} disabled={list.length === 0}>
+          {list.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.iar_number} — {r.po_number}, {r.supplier} ({formatDate(r.delivery_date)})
+            </option>
+          ))}
+        </SearchSelect>
+      </div>
+      <div className="field" style={{ minWidth: 220 }}>
+        <label htmlFor="tor-rfi-place">Place of delivery</label>
+        <input id="tor-rfi-place" value={place} maxLength={255} placeholder="e.g. Supply Office, Main Building" onChange={(e) => setPlace(e.target.value)} />
+      </div>
+      <ExportButton path={`/reports/coa-rfi/${id}/export`} params={{ place: place.trim() || undefined }} name={`COA_RFI_${iar?.iar_number ?? id}.xlsx`} label="Export RFI" disabled={!id} />
+    </Section>
+  )
+}
+
+function NgasItems() {
+  const [format, setFormat] = useState<Format>('xlsx')
+  return (
+    <Section title="Summary Report on NGAS Items" hint="Supplies on hand and property in service, grouped by the government accounting account set on each category (Inventory → Categories), as at today.">
+      <FormatField id="tor-ngas-fmt" value={format} onChange={setFormat} />
+      <ExportButton path="/reports/master-lists/ngas-items/export" params={{ format }} name={`NGAS_Items.${format}`} label="Download" />
+    </Section>
+  )
+}
+
 function LapsingSchedule() {
   const [asAt, setAsAt] = useState(today())
   const [format, setFormat] = useState<Format>('xlsx')
@@ -469,6 +550,19 @@ export function TorReports() {
         path="/reports/registers/ris/export" name="RIS_Monitoring" office options={o} />
       <RangeReport id="tor-po" title="Summary of Purchase Orders" hint="Purchase orders by PO date: supplier, mode of procurement, amount, status and deliveries."
         path="/reports/registers/purchase-orders/export" name="PO_Summary" supplier options={o} />
+      <CoaRfi options={o} />
+
+      <h4 className="muted small" style={{ textTransform: 'uppercase', margin: '1rem 0 0.5rem' }}>Purchase requests</h4>
+      <RangeReport id="tor-prmon" title="PR Monthly Monitoring" hint="Every PR dated in the period, month by month: office, type, amount, status, days in process and the RFQ, bidding, APR and PO it led to."
+        path="/reports/registers/pr-monitoring/export" name="PR_Monthly_Monitoring" office options={o} />
+      <DisregardedPrs options={o} />
+
+      <h4 className="muted small" style={{ textTransform: 'uppercase', margin: '1rem 0 0.5rem' }}>Supplies by category</h4>
+      <CategoryReport id="tor-catmv" title="Summary of Receipts and Issuances" hint="For one category (e.g. IT supplies or common supplies): each item's beginning balance, receipts, issues and ending balance, in quantity and value."
+        path="/reports/registers/category-movements/export" name="Receipts_and_Issuances" options={o} />
+      <CategoryReport id="tor-catis" title="Monthly Issuances Report" hint="Supplies of one category issued on RIS in the period, month by month, with the receiving office and amount."
+        path="/reports/registers/category-issuances/export" name="Monthly_Issuances" options={o} />
+      <NgasItems />
 
       <h4 className="muted small" style={{ textTransform: 'uppercase', margin: '1rem 0 0.5rem' }}>Monthly, annual or any dates</h4>
       <RangeReport id="tor-par" title="Property Acknowledgment Receipts" code="PAR" hint="PARs issued in the period, with asset, accountable officer and amount."
@@ -487,6 +581,8 @@ export function TorReports() {
         path="/reports/registers/rlsddp/export" name="RLSDDP_Register" options={o} />
       <RangeReport id="tor-rta" title="Transfers of Accountability" code="RTA" hint="Every change of accountable officer in the period, with its reason and approver."
         path="/reports/registers/transfers/export" name="RTA_Register" options={o} />
+      <RangeReport id="tor-voided" title="Voided PAR and ICS" hint="PARs and ICSs voided as issued in error in the period, with their assets, accountable officer and reason."
+        path="/reports/registers/voided-documents/export" name="Voided_PAR_ICS" optional options={o} />
       <RangeReport id="tor-gate" title="Gate Passes" hint="Gate passes released in the period, with what came back."
         path="/reports/registers/gate-passes/export" name="Gate_Passes" options={o} />
       <RangeReport id="tor-reorder" title="Reordering Point" hint="Items at or below their reorder point today, with what was issued in the period and what to order."

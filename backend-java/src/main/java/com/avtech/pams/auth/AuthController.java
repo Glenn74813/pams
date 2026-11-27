@@ -116,12 +116,11 @@ public class AuthController {
         if (!passwordEncoder.matches(body.currentPassword(), u.getPasswordHash())) {
             throw ApiException.validation("current_password", "Current password is incorrect.");
         }
-        passwordPolicy.check("password", body.password(), body.passwordConfirmation(), u.getEmail());
+        passwordPolicy.checkChange("password", u, body.password(), body.passwordConfirmation());
         if (passwordEncoder.matches(body.password(), u.getPasswordHash())) {
             throw ApiException.validation("password", "Choose a new password, different from the current one.");
         }
-        u.setPasswordHash(passwordEncoder.encode(body.password()));
-        u.setPasswordChangedAt(Times.now());
+        passwordPolicy.replace(u, passwordEncoder.encode(body.password()));
         audit.record("password_changed", USER, u.getId(), u.getName() + " changed their password", null, null);
         return Map.of("message", "Password changed successfully.");
     }

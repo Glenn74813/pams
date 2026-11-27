@@ -68,7 +68,7 @@ It fetches `file_url` and posts the detached signature over the file's exact byt
 
 ## Endpoints
 
-512 endpoints in 53 groups.
+517 endpoints in 53 groups.
 
 - [Adjustment](#adjustment)
 - [Analytics](#analytics)
@@ -695,7 +695,8 @@ Item categories, one level of sub-categories deep. Listing is open to any signed
 **`POST /api/inventory/categories`**
 
 - Requires: `create_inventory`, `edit_inventory`
-- Body: `name` string, `parent_id` integer
+- Body: `name` string, `parent_id` integer, `account_code`  */
+            String, `account_title` string
 - Returns: [`CategoryView`](#categoryview)
 
 **`DELETE /api/inventory/categories/{id}`**
@@ -706,7 +707,8 @@ Item categories, one level of sub-categories deep. Listing is open to any signed
 **`PUT /api/inventory/categories/{id}`**
 
 - Requires: `edit_inventory`
-- Body: `name` string, `parent_id` integer
+- Body: `name` string, `parent_id` integer, `account_code`  */
+            String, `account_title` string
 - Returns: [`CategoryView`](#categoryview)
 
 ### Clearance
@@ -1436,7 +1438,7 @@ Lots that still hold stock, for the transfer form's source picker.
 **`POST /api/inventory/items/{id}/stock`**
 
 - Requires: `add_stock`, `manage_warehouse`
-- Body: `id` integer, `brand_name` string, `specifications` string, `warranty` string, `warranty_months` integer, `quantity` integer, `unit_cost` number, `supplier_id` integer, `location` string, `lot_number` string, `expiration_date` date, `received_date` date
+- Body: `id` integer, `brand_name` string, `specifications` string, `warranty` string, `warranty_months` integer, `quantity` integer, `unit_cost` number, `supplier_id` integer, `location` string, `lot_number` string, `expiration_date` date, `received_date` date, `original_quantity` integer
 - Returns: a JSON object
 
 **`GET /api/inventory/locations`**
@@ -1609,6 +1611,14 @@ Records the work as done; a repeating schedule gets its next date counted from t
 - Requires: `edit_properties`
 - Body: `completed_date` date, `performed_by` string, `cost` number, `remarks` string
 - Returns: a JSON object
+
+**`GET /api/maintenance/{id}/job-order/export`**
+
+The Job Order for the work (TOR C 23.3): asset, scope of work, schedule, who does it and its cost; PDF with format=pdf.
+
+- Requires: `view_properties`, `edit_properties`, `view_reports`
+- Query: `entity_name` (optional)
+- Returns: a file download
 
 ### Monitoring
 
@@ -1810,7 +1820,15 @@ Obligation Request and Status for a tranche.
 Records the release: check/ADA/LDDAP reference, deductions, and the net paid (gross less deductions).
 
 - Requires: `manage_payments`
-- Body: `paid_date` date, `payment_method` string, `payment_reference` string, `amount_paid` number, `retention_amount` number, `ld_deducted` number, `withholding_tax` number, `remarks` string
+- Body: `paid_date` date, `payment_method` string, `payment_reference` string, `amount_paid` number, `retention_amount` number, `ld_deducted` number, `withholding_tax` number, `remarks` string, `or_number` string, `or_date` date
+- Returns: [`ScheduleView`](#scheduleview)
+
+**`PUT /api/payments/tranches/{id}/receipt`**
+
+The official receipt the supplier issued for a paid tranche, recorded when it arrives (TOR B 5.5).
+
+- Requires: `manage_payments`
+- Body: `or_number` string, `or_date` date
 - Returns: [`ScheduleView`](#scheduleview)
 
 ### Petty Cash
@@ -2218,7 +2236,7 @@ Posts monthly depreciation for every depreciable asset through the given month (
 **`GET /api/properties`**
 
 - Requires: *signed in*
-- Query: `page` (optional) default `1` integer, `search` (optional), `status` (optional), `condition` (optional), `mine` (optional) default `false` boolean
+- Query: `page` (optional) default `1` integer, `search` (optional), `status` (optional), `condition` (optional), `mine` (optional) default `false` boolean, `per_page` (optional) default `20` integer
 - Returns: a page of [`PropertyView`](#propertyview)
 
 **`POST /api/properties`**
@@ -2239,6 +2257,20 @@ Assets the signed-in person is accountable for. Everyone can see their own.
 - Requires: `view_properties`, `transfer_properties`, `view_reports`, `generate_reports`
 - Query: `page` (optional) default `1` integer, `type` (optional), `search` (optional)
 - Returns: a page of [`TransferView (Property)`](#transferview-property)
+
+**`POST /api/properties/void-document`**
+
+- Requires: `assign_properties`, `transfer_properties`
+- Body: `document_number` string, `reason` string
+- Returns: a JSON object
+
+**`GET /api/properties/voided-documents`**
+
+Voided PARs and ICSs (TOR C 16.4, 17.4), newest first.
+
+- Requires: `view_properties`, `assign_properties`, `transfer_properties`, `view_reports`, `generate_reports`
+- Query: `document_type` (optional), `search` (optional)
+- Returns: a list of [`VoidView`](#voidview)
 
 **`DELETE /api/properties/{id}`**
 
@@ -2466,7 +2498,7 @@ Purchase requests: drafted by the end user, routed Department Head → Budget Of
 **`POST /api/purchase-requests`**
 
 - Requires: `create_procurement`, `edit_procurement`
-- Body: `department_id` integer, `app_id` integer, `fiscal_year` integer, `purpose` string, `priority` string, `remarks` string, `items` LineInput[]
+- Body: `department_id` integer, `app_id` integer, `fiscal_year` integer, `purpose` string, `priority` string, `pr_type` string, `remarks` string, `items` LineInput[]
 - Returns: [`PrView`](#prview)
 
 **`DELETE /api/purchase-requests/{id}`**
@@ -2482,7 +2514,7 @@ Purchase requests: drafted by the end user, routed Department Head → Budget Of
 **`PUT /api/purchase-requests/{id}`**
 
 - Requires: `create_procurement`, `edit_procurement`
-- Body: `department_id` integer, `app_id` integer, `fiscal_year` integer, `purpose` string, `priority` string, `remarks` string, `items` LineInput[]
+- Body: `department_id` integer, `app_id` integer, `fiscal_year` integer, `purpose` string, `priority` string, `pr_type` string, `remarks` string, `items` LineInput[]
 - Returns: [`PrView`](#prview)
 
 **`POST /api/purchase-requests/{id}/approve-step`**
@@ -2615,7 +2647,7 @@ Receiving against purchase orders. The inspection committee records each deliver
 **`POST /api/receiving/inspection-reports`**
 
 - Requires: `create_receiving`
-- Body: `purchase_order_id` integer, `delivery_date` date, `inspection_date` date, `observations` string, `remarks` string, `items` LineInput[]
+- Body: `purchase_order_id` integer, `delivery_date` date, `inspection_date` date, `observations` string, `remarks` string, `invoice_number` string, `invoice_date` date, `items` LineInput[]
 - Returns: [`IarView`](#iarview)
 
 **`DELETE /api/receiving/inspection-reports/{id}`**
@@ -2631,7 +2663,7 @@ Receiving against purchase orders. The inspection committee records each deliver
 **`PUT /api/receiving/inspection-reports/{id}`**
 
 - Requires: `create_receiving`
-- Body: `purchase_order_id` integer, `delivery_date` date, `inspection_date` date, `observations` string, `remarks` string, `items` LineInput[]
+- Body: `purchase_order_id` integer, `delivery_date` date, `inspection_date` date, `observations` string, `remarks` string, `invoice_number` string, `invoice_date` date, `items` LineInput[]
 - Returns: [`IarView`](#iarview)
 
 **`POST /api/receiving/inspection-reports/{id}/accept`**
@@ -2958,7 +2990,7 @@ Read by every signed-in client: the idle sign-out and password rules apply to ev
 **`PUT /api/settings`**
 
 - Requires: `edit_settings`, `manage_system_settings`
-- Body: `capitalization_threshold` number, `idle_timeout_minutes` integer, `password_min_length` integer, `app_url` string, `password_expiry_days` integer
+- Body: `capitalization_threshold` number, `idle_timeout_minutes` integer, `password_min_length` integer, `app_url` string, `password_expiry_days` integer, `password_history_count` integer
 - Returns: a JSON object
 
 **`GET /api/settings/document-logos`**
@@ -3244,6 +3276,14 @@ Certificate of Non-Availability of Stock for a PS-DBM order line marked not avai
 - Query: `entity_name` (optional)
 - Returns: a file download
 
+**`GET /api/reports/coa-rfi/{iarId}/export`**
+
+COA Request for Inspection of a delivery, from its IAR; PDF with format=pdf.
+
+- Requires: `view_reports`, `generate_reports`
+- Query: `place` (optional), `entity_name` (optional)
+- Returns: a file download
+
 **`GET /api/reports/cos-undertaking/{userId}/export`**
 
 Letter of Undertaking of a Contract of Service worker for the property issued to them.
@@ -3278,7 +3318,7 @@ Depreciation lapsing schedule of PPE as at a date, by category with subtotals.
 
 **`GET /api/reports/master-lists/{list}/export`**
 
-`list` is assets, items, suppliers, users or available-supplies.
+`list` is assets, items, suppliers, users, ngas-items or available-supplies.
 
 - Requires: `view_reports`, `generate_reports`
 - Query: `from` (optional) date, `to` (optional) date, `format` (optional), `entity_name` (optional)
@@ -3329,7 +3369,7 @@ RIS monitoring register (optionally one office).
 The reports of TOR 1.6.4 for any dates (the UI offers a month or a year too). `report` is par, ics, property-transactions, stock-movements, physical-counts, wmr, iirup, rlsddp, gate-passes, transfers or reorder-point.
 
 - Requires: `view_reports`, `generate_reports`
-- Query: `from` (optional) date, `to` (optional) date, `format` (optional), `item_id` (optional) integer, `count_type` (optional), `entity_name` (optional)
+- Query: `from` (optional) date, `to` (optional) date, `format` (optional), `item_id` (optional) integer, `count_type` (optional), `department_id` (optional) integer, `category_id` (optional) integer, `idle_days` (optional) integer, `entity_name` (optional)
 - Returns: a file download
 
 **`GET /api/reports/regspi/export`**
@@ -3576,7 +3616,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### AppLineView
 
-`id` integer, `ppmp_id` integer, `ppmp_number` string, `department` Ref, `general_description` string, `specifications` string, `unit` string, `procurement_mode` string, `procurement_category` string, `quantity` integer, `estimated_budget` number, `unit_cost` number, `schedule` string, `fund_source` string, `requested_quantity` integer, `remaining_quantity` integer, `requested_amount` number, `utilized_amount` number, `remaining_budget` number, `utilization_rate` number, `status` string, `item` ItemRef
+`id` integer, `ppmp_id` integer, `ppmp_number` string, `department` Ref, `general_description` string, `specifications` string, `unit` string, `procurement_mode` string, `procurement_category` string, `quantity` integer, `estimated_budget` number, `unit_cost` number, `schedule` string, `fund_source` string, `requested_quantity` integer, `remaining_quantity` integer, `requested_amount` number, `utilized_amount` number, `remaining_budget` number, `utilization_rate` number, `status` string, `item` ItemRef, `ppmp_quantity` integer, `ppmp_budget` number
 
 ### AppRef
 
@@ -3632,7 +3672,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### CategoryView
 
-`id` integer, `name` string, `parent_id` integer, `is_leaf` boolean, `items_count` integer
+`id` integer, `name` string, `parent_id` integer, `is_leaf` boolean, `items_count` integer, `account_code` string, `account_title` string
 
 ### ClearanceView
 
@@ -3720,7 +3760,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### IarView
 
-`id` integer, `iar_number` string, `purchase_order` Ref, `supplier` Ref, `purchase_request` Ref, `department` Ref, `delivery_date` date, `inspection_date` date, `inspector` Ref, `status` string, `total_items_ordered` integer, `total_items_received` integer, `total_items_accepted` integer, `total_items_rejected` integer, `observations` string, `remarks` string, `acceptance_status` string, `accepter` Ref, `accepted_at` date-time, `items` LineView[], `can_edit` boolean, `can_accept` boolean, `can_reject` boolean, `can_delete` boolean, `created_at` date-time
+`id` integer, `iar_number` string, `purchase_order` Ref, `supplier` Ref, `purchase_request` Ref, `department` Ref, `delivery_date` date, `inspection_date` date, `inspector` Ref, `status` string, `total_items_ordered` integer, `total_items_received` integer, `total_items_accepted` integer, `total_items_rejected` integer, `observations` string, `remarks` string, `invoice_number` string, `invoice_date` date, `acceptance_status` string, `accepter` Ref, `accepted_at` date-time, `items` LineView[], `can_edit` boolean, `can_accept` boolean, `can_reject` boolean, `can_delete` boolean, `created_at` date-time
 
 ### Interval
 
@@ -3832,7 +3872,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### MaintenanceView
 
-`id` integer, `property_id` integer, `tag_number` string, `item_name` string, `holder` string, `location` string, `maintenance_type` string, `description` string, `scheduled_date` date, `interval_months` integer, `status` string, `overdue` boolean, `completed_date` date, `performed_by` string, `cost` number, `remarks` string, `created_by` string, `completed_by` string
+`id` integer, `job_order_number` string, `property_id` integer, `tag_number` string, `item_name` string, `holder` string, `location` string, `maintenance_type` string, `description` string, `scheduled_date` date, `interval_months` integer, `status` string, `overdue` boolean, `completed_date` date, `performed_by` string, `cost` number, `remarks` string, `created_by` string, `completed_by` string
 
 ### MeetingView
 
@@ -3908,7 +3948,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### PrView
 
-`id` integer, `pr_number` string, `department` Ref, `app` AppRef, `fiscal_year` integer, `requester` Ref, `request_date` date, `purpose` string, `status` string, `stage_label` string, `current_step` integer, `priority` string, `total_amount` number, `caf_number` string, `caf_certifier` Ref, `caf_certified_at` date-time, `caf_amount` number, `caf_remarks` string, `remarks` string, `return_reason` string, `cancelled_at` date-time, `items_count` integer, `items` LineView[], `approvals` StepView[], `procurement_modes` string[], `procurement_categories` string[], `fund_sources` string[], `funds_covered` boolean, `can_edit` boolean, `can_submit` boolean, `can_cancel` boolean, `can_delete` boolean, `can_act` boolean, `can_certify` boolean, `created_at` date-time
+`id` integer, `pr_number` string, `department` Ref, `app` AppRef, `fiscal_year` integer, `requester` Ref, `request_date` date, `purpose` string, `status` string, `stage_label` string, `current_step` integer, `priority` string, `pr_type` string, `total_amount` number, `caf_number` string, `caf_certifier` Ref, `caf_certified_at` date-time, `caf_amount` number, `caf_remarks` string, `remarks` string, `return_reason` string, `cancelled_at` date-time, `items_count` integer, `items` LineView[], `approvals` StepView[], `procurement_modes` string[], `procurement_categories` string[], `fund_sources` string[], `funds_covered` boolean, `can_edit` boolean, `can_submit` boolean, `can_cancel` boolean, `can_delete` boolean, `can_act` boolean, `can_certify` boolean, `created_at` date-time
 
 ### PropertyView
 
@@ -4008,7 +4048,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### StockView
 
-`id` integer, `item_id` integer, `item` ItemRef, `brand_name` string, `specifications` string, `warranty` string, `warranty_months` integer, `warranty_expiry` date, `warranty_status` string, `quantity` integer, `unit_cost` number, `total_value` number, `lot_number` string, `expiration_date` date, `days_until_expiration` integer, `received_date` date, `supplier_id` integer, `supplier` SupplierRef, `location` string
+`id` integer, `item_id` integer, `item` ItemRef, `brand_name` string, `specifications` string, `warranty` string, `warranty_months` integer, `warranty_expiry` date, `warranty_status` string, `quantity` integer, `unit_cost` number, `total_value` number, `lot_number` string, `expiration_date` date, `days_until_expiration` integer, `received_date` date, `supplier_id` integer, `supplier` SupplierRef, `location` string, `iar_id` integer
 
 ### Summary (Apcpi)
 
@@ -4028,7 +4068,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### TrancheView
 
-`id` integer, `payable_type` string, `payable_id` integer, `payable_reference` string, `supplier` string, `sequence_no` integer, `description` string, `percentage` number, `amount` number, `due_date` date, `deliverable` string, `responsibility_center` string, `mfo_pap` string, `uacs_code` string, `status` string, `overdue` boolean, `days_overdue` integer, `ors_number` string, `dv_number` string, `paid_date` date, `payment_method` string, `payment_reference` string, `amount_paid` number, `retention_amount` number, `ld_deducted` number, `withholding_tax` number, `remarks` string, `created_by` Ref, `approved_by` Ref, `approved_at` date-time, `paid_by` Ref, `can_edit` boolean, `can_approve` boolean, `can_pay` boolean
+`id` integer, `payable_type` string, `payable_id` integer, `payable_reference` string, `supplier` string, `sequence_no` integer, `description` string, `percentage` number, `amount` number, `due_date` date, `deliverable` string, `responsibility_center` string, `mfo_pap` string, `uacs_code` string, `status` string, `overdue` boolean, `days_overdue` integer, `ors_number` string, `dv_number` string, `paid_date` date, `payment_method` string, `payment_reference` string, `amount_paid` number, `retention_amount` number, `ld_deducted` number, `withholding_tax` number, `remarks` string, `created_by` Ref, `approved_by` Ref, `approved_at` date-time, `paid_by` Ref, `or_number` string, `or_date` date, `can_edit` boolean, `can_approve` boolean, `can_pay` boolean, `can_record_receipt` boolean
 
 ### TransferView (InventoryViews)
 
@@ -4061,6 +4101,10 @@ Ends a lockout from failed sign-ins before it times out.
 ### VersionView
 
 `id` integer, `version_number` integer, `original_filename` string, `mime_type` string, `file_size` integer, `file_size_human` string, `checksum` string, `remarks` string, `uploader` Ref, `created_at` date-time
+
+### VoidView
+
+`id` integer, `document_number` string, `document_type` string, `issued_date` date, `holder_id` integer, `holder_name` string, `asset_count` integer, `total_amount` number, `assets` string, `reason` string, `voided_by` string, `voided_at` OffsetDateTime
 
 ### VoucherView
 

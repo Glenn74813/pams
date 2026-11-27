@@ -21,6 +21,8 @@ public class PropertyTransfer extends Timestamped {
     public static final String TRANSFER = "transfer";
     public static final String RETURN = "return";
     public static final String REISSUE = "reissue";
+    /** A PAR/ICS voided as issued in error: the asset goes back to the property office. */
+    public static final String VOID = "void";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

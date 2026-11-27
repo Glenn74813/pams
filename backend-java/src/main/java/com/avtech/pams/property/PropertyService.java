@@ -307,6 +307,82 @@ public class PropertyService {
         return t;
     }
 
+    public record VoidInput(String documentNumber, String reason) {
+    }
+
+    public record Voided(String documentNumber, String documentType, int assets) {
+    }
+
+    /**
+     * Voids a PAR or ICS issued in error (TOR C 16.3, 17.3). The number stays taken and the voided
+     * document stays on record; its assets go back to the property office, ready to be issued again.
+     * Only a document that opened the assets' current accountability (a registration or re-issue)
+     * and has nothing recorded after it can be voided; a transfer is undone by transferring back.
+     */
+    @Transactional
+    public Voided voidDocument(VoidInput in) {
+        String number = in.documentNumber() == null ? null : in.documentNumber().trim();
+        if (number == null || number.isEmpty()) throw ApiException.validation("document_number", "Enter the PAR or ICS number.");
+        String reason = in.reason() == null ? null : in.reason().trim();
+        if (reason == null || reason.length() < 5) throw ApiException.validation("reason", "Say why the document is voided.");
+        if (reason.length() > 1000) throw ApiException.validation("reason", "Keep the reason under 1,000 characters.");
+        Integer already = jdbc.queryForObject("select count(*) from accountability_voids where lower(document_number) = lower(?)", Integer.class, number);
+        if (already != null && already > 0) throw ApiException.of(HttpStatus.CONFLICT, number + " is already voided.");
+        List<Long> ids = jdbc.queryForList("select id from properties where lower(accountability_number) = lower(?) order by id", Long.class, number);
+        if (ids.isEmpty()) {
+            Integer seen = jdbc.queryForObject("select count(*) from property_transfers where lower(reference_number) = lower(?)", Integer.class, number);
+            throw seen != null && seen > 0
+                    ? ApiException.of(HttpStatus.CONFLICT, "No asset is held under " + number + " any more; a document whose assets have moved on cannot be voided.")
+                    : ApiException.validation("document_number", "No asset in the register is held under " + number + ".");
+        }
+        List<Property> held = new ArrayList<>();
+        for (Long id : ids) held.add(lock(id));
+        String docNumber = held.get(0).getAccountabilityNumber();
+        Long holder = held.get(0).getAssignedTo();
+        LocalDate issued = held.get(0).getAssignedDate();
+        boolean ppe = Boolean.TRUE.equals(jdbc.queryForObject("select is_expandable from items where id = ?", Boolean.class, held.get(0).getItemId()));
+        BigDecimal total = BigDecimal.ZERO;
+        List<String> tags = new ArrayList<>();
+        for (Property p : held) {
+            if (!Property.ASSIGNED.equals(p.getStatus())) throw ApiException.of(HttpStatus.CONFLICT, "Asset " + p.getTagNumber() + " is "
+                    + p.getStatus().replace('_', ' ') + "; only a document whose assets are all in use can be voided.");
+            requireOnSite(p);
+            List<PropertyTransfer> moves = transfers.findByPropertyIdOrderByTransferDateDescIdDesc(p.getId());
+            PropertyTransfer last = moves.isEmpty() ? null : moves.get(0);
+            if (last == null || !PropertyTransfer.REISSUE.equals(last.getTransferType()) || !docNumber.equalsIgnoreCase(last.getReferenceNumber())) {
+                throw ApiException.of(HttpStatus.CONFLICT, docNumber + " came from a transfer of asset " + p.getTagNumber()
+                        + "; a transfer made in error is undone by transferring the asset back.");
+            }
+            Integer open = jdbc.queryForObject("select count(*) from disposal_requests where property_id = ? and status in ('draft', 'submitted', 'approved')",
+                    Integer.class, p.getId());
+            if (open != null && open > 0) throw ApiException.of(HttpStatus.CONFLICT, "Asset " + p.getTagNumber() + " has a disposal request in progress; settle it before voiding "
+                    + docNumber + ".");
+            total = total.add(p.getAcquisitionCost() == null ? BigDecimal.ZERO : p.getAcquisitionCost());
+            tags.add(p.getTagNumber());
+        }
+        String holderName = holder == null ? null : jdbc.queryForList("select name from users where id = ?", String.class, holder).stream().findFirst().orElse(null);
+        Long me = current.user().getId();
+        LocalDate today = LocalDate.now(Times.ZONE);
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(Times.now());
+        jdbc.update("""
+                insert into accountability_voids (document_number, document_type, issued_date, holder_id, holder_name, asset_count, total_amount, assets,
+                                                  reason, voided_by, voided_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                docNumber, ppe ? "PAR" : "ICS", issued == null ? null : java.sql.Date.valueOf(issued), holder, holderName, held.size(), total,
+                String.join(", ", tags), reason, me, now);
+        for (Property p : held) {
+            transfers.save(new PropertyTransfer(p.getId(), PropertyTransfer.VOID, holder, null, today, docNumber + " voided: " + reason, me, null));
+            p.setAssignedTo(null);
+            p.setAccountabilityNumber(null);
+            p.setStatus(Property.AVAILABLE);
+        }
+        properties.flush();
+        audit.record("voided", TYPE, held.get(0).getId(), (ppe ? "PAR " : "ICS ") + docNumber + " voided (" + held.size() + " asset(s)): " + reason,
+                Map.of("document", docNumber, "assigned_to", holder == null ? "" : holder, "tags", tags), Map.of("assigned_to", "property office", "status", "voided"));
+        if (holder != null) notifications.notifyUser(holder, "property_transfer_out", (ppe ? "PAR " : "ICS ") + "voided",
+                docNumber + " was voided, so " + held.size() + " asset(s) are no longer under your accountability: " + reason, TYPE, held.get(0).getId());
+        return new Voided(docNumber, ppe ? "PAR" : "ICS", held.size());
+    }
+
     public record StatusInput(String action, String remarks) {
     }
 

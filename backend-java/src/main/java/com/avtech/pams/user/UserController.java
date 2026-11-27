@@ -179,9 +179,8 @@ public class UserController {
             u.setEmail(email);
         }
         if (body.password() != null && !body.password().isEmpty()) {
-            passwordPolicy.check("password", body.password(), body.passwordConfirmation(), u.getEmail());
-            u.setPasswordHash(passwordEncoder.encode(body.password()));
-            u.setPasswordChangedAt(Times.now());
+            passwordPolicy.checkChange("password", u, body.password(), body.passwordConfirmation());
+            passwordPolicy.replace(u, passwordEncoder.encode(body.password()));
             passwordChanged = true;
         }
         if (body.roleId() != null && !body.roleId().equals(u.getRole().getId())) {
@@ -231,6 +230,7 @@ public class UserController {
         }
         String name = u.getName();
         Map<String, Object> before = snapshot(u);
+        passwordPolicy.forget(id);
         users.delete(u);
         // Surface FK violations (the user still owns records) here, as a 409, not at commit time.
         users.flush();

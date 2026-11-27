@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { planningApi, prApi, usersApi, type PrInput } from '../../api/endpoints'
-import type { ProcurementOptions, PurchaseRequest } from '../../api/types'
+import { PR_TYPE_LABELS, type ProcurementOptions, type PurchaseRequest } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Modal } from '../../components/Modal'
 import { formatPeso, formatQty } from '../../lib/format'
@@ -33,6 +33,7 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
   const [departmentId, setDepartmentId] = useState(String(pr?.department.id ?? preset?.departmentId ?? user?.department_id ?? ''))
   const [appId, setAppId] = useState(pr?.app ? String(pr.app.id) : preset ? String(preset.appId) : '')
   const [priority, setPriority] = useState<PrInput['priority']>(pr?.priority ?? 'medium')
+  const [prType, setPrType] = useState<string>(pr?.pr_type ?? '')
   const [purpose, setPurpose] = useState(pr?.purpose ?? preset?.purpose ?? '')
   const [remarks, setRemarks] = useState(pr?.remarks ?? '')
   const [lines, setLines] = useState<EditLine[]>(() =>
@@ -66,6 +67,7 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
         app_id: appId ? Number(appId) : null,
         purpose,
         priority,
+        pr_type: prType || null,
         remarks: remarks || null,
         items: lines.map(toInput),
       }
@@ -147,6 +149,17 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
+            </SearchSelect>
+          </div>
+          <div className="field">
+            <label htmlFor="pr-type">PR type</label>
+            <SearchSelect id="pr-type" value={prType} onChange={(e) => setPrType(e.target.value)}>
+              <option value="">Follow the lines' procurement category</option>
+              {Object.entries(PR_TYPE_LABELS).map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
             </SearchSelect>
           </div>
           <div className="field span-3">

@@ -56,6 +56,9 @@ public class PurchaseRequestController {
             "pr_approve_accounting", "pr_approve_bac"};
     private static final Set<String> STATUSES = Set.of("draft", "submitted", "under_review", "approved", "returned", "cancelled");
     private static final Set<String> PRIORITIES = Set.of("low", "medium", "high");
+    /** PR types and the procurement category (GPPB) their lines must be in; general support services are procured as goods. */
+    static final Map<String, String> PR_TYPES = Map.of("goods", "Goods", "general_services", "Goods", "infrastructure", "Infrastructure Projects",
+            "consulting", "Consulting Services");
 
     private final PurchaseRequestRepository requests;
     private final AppPlanRepository apps;
@@ -102,7 +105,7 @@ public class PurchaseRequestController {
     }
 
     public record PrView(Long id, String prNumber, Ref department, AppRef app, Integer fiscalYear, Ref requester, LocalDate requestDate,
-                         String purpose, String status, String stageLabel, Integer currentStep, String priority, BigDecimal totalAmount,
+                         String purpose, String status, String stageLabel, Integer currentStep, String priority, String prType, BigDecimal totalAmount,
                          String cafNumber, Ref cafCertifier, OffsetDateTime cafCertifiedAt, BigDecimal cafAmount, String cafRemarks,
                          String remarks, String returnReason, OffsetDateTime cancelledAt, int itemsCount, List<LineView> items,
                          List<StepView> approvals, List<String> procurementModes, List<String> procurementCategories, List<String> fundSources,
@@ -143,7 +146,7 @@ public class PurchaseRequestController {
         return views(List.of(pr), true).get(pr);
     }
 
-    public record PrInput(Long departmentId, Long appId, Integer fiscalYear, String purpose, String priority, String remarks,
+    public record PrInput(Long departmentId, Long appId, Integer fiscalYear, String purpose, String priority, String prType, String remarks,
                           List<ProcurementRules.LineInput> items) {
     }
 
@@ -381,6 +384,24 @@ public class PurchaseRequestController {
                         + ProcurementRules.peso(it.getEstimatedBudget()) + ").");
             }
         }
+        // The PR type follows its lines unless given; given, every line must be of the procurement category it implies.
+        String type = in.prType() == null || in.prType().isBlank() ? null : in.prType().trim();
+        boolean explicit = type != null;
+        if (type != null && !PR_TYPES.containsKey(type)) throw ApiException.validation("pr_type", "PR type is goods, general_services, infrastructure or consulting.");
+        if (type == null) {
+            Set<String> cats = lines.stream().map(ProcurementRules.Line::category).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+            type = cats.contains("Consulting Services") ? "consulting" : cats.contains("Infrastructure Projects") ? "infrastructure"
+                    : creating || pr.getPrType() == null ? "goods" : PR_TYPES.get(pr.getPrType()).equals("Goods") ? pr.getPrType() : "goods";
+        }
+        String category = PR_TYPES.get(type);
+        for (int i = 0; explicit && i < lines.size(); i++) {
+            String c = lines.get(i).category();
+            if (c != null && !c.equals(category)) {
+                throw ApiException.validation("items." + i + ".procurement_category", "Line " + (i + 1) + " is " + c + ", but a " + type.replace('_', ' ')
+                        + " PR holds " + category + " only. Split it into its own PR or change the PR type.");
+            }
+        }
+        pr.setPrType(type);
         pr.setPurpose(purpose);
         pr.setPriority(priority);
         pr.setAppId(app == null ? null : app.getId());
@@ -471,7 +492,7 @@ public class PurchaseRequestController {
             out.put(p, new PrView(p.getId(), p.getPrNumber(), new Ref(p.getDepartmentId(), depts.get(p.getDepartmentId())),
                     a == null ? null : new AppRef(a.getId(), a.getAppNumber(), a.getFiscalYear()), p.getFiscalYear(),
                     new Ref(p.getRequestedBy(), names.get(p.getRequestedBy())), p.getRequestDate(), p.getPurpose(), p.getStatus(), p.stageLabel(),
-                    p.getCurrentStep(), p.getPriority(), p.getTotalAmount(), p.getCafNumber(),
+                    p.getCurrentStep(), p.getPriority(), p.getPrType(), p.getTotalAmount(), p.getCafNumber(),
                     p.getCafCertifiedBy() == null ? null : new Ref(p.getCafCertifiedBy(), names.get(p.getCafCertifiedBy())),
                     Times.toOffset(p.getCafCertifiedAt()), p.getCafAmount(), p.getCafRemarks(), p.getRemarks(), p.getReturnReason(),
                     Times.toOffset(p.getCancelledAt()), p.getItems().size(), items, steps,
@@ -492,6 +513,7 @@ public class PurchaseRequestController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("purpose", p.getPurpose());
         m.put("priority", p.getPriority());
+        m.put("pr_type", p.getPrType());
         m.put("status", p.getStatus());
         m.put("app_id", p.getAppId());
         m.put("lines", p.getItems().size());

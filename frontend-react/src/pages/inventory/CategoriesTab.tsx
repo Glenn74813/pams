@@ -143,13 +143,16 @@ interface FormProps {
 function CategoryFormModal({ category, defaultParent, parents, onClose, onSaved }: FormProps) {
   const [name, setName] = useState(category?.name ?? '')
   const [parentId, setParentId] = useState(defaultParent ? String(defaultParent) : '')
+  const [accountCode, setAccountCode] = useState(category?.account_code ?? '')
+  const [accountTitle, setAccountTitle] = useState(category?.account_title ?? '')
   const [error, setError] = useState<string | null>(null)
   const isParentWithKids = category !== null && category.parent_id === null && !category.is_leaf
 
   const save = useMutation({
     mutationFn: () => {
       const pid = parentId ? Number(parentId) : null
-      return category ? inventoryApi.updateCategory(category.id, name, pid) : inventoryApi.createCategory(name, pid)
+      const account = { account_code: accountCode.trim(), account_title: accountTitle.trim() }
+      return category ? inventoryApi.updateCategory(category.id, name, pid, account) : inventoryApi.createCategory(name, pid, account)
     },
     onSuccess: () => onSaved(category ? 'Category updated.' : 'Category added.'),
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save the category.'),
@@ -183,6 +186,17 @@ function CategoryFormModal({ category, defaultParent, parents, onClose, onSaved 
           </SearchSelect>
           {isParentWithKids && <span className="hint">This category has sub-categories, so it stays at the top level.</span>}
         </div>
+        <div className="form-grid two" style={{ marginTop: '1rem' }}>
+          <div className="field">
+            <label htmlFor="c-acode">Account code</label>
+            <input id="c-acode" value={accountCode} inputMode="numeric" maxLength={20} placeholder="e.g. 10404010" onChange={(e) => setAccountCode(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="c-atitle">Account title</label>
+            <input id="c-atitle" value={accountTitle} maxLength={255} placeholder="e.g. Office Supplies Inventory" onChange={(e) => setAccountTitle(e.target.value)} />
+          </div>
+        </div>
+        <span className="hint">The Revised Chart of Accounts (UACS) account this category's items are booked to; the NGAS items report groups by it.</span>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel

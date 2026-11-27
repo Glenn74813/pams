@@ -73,6 +73,7 @@ export type MaintenanceType = 'preventive' | 'corrective' | 'inspection' | 'cali
 
 export interface Maintenance {
   id: number
+  job_order_number: string | null
   property_id: number
   tag_number: string
   item_name: string

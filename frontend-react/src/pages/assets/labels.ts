@@ -9,7 +9,7 @@ export const STATUS_LABEL: Record<string, [string, string]> = {
 
 export const CONDITIONS = ['excellent', 'good', 'fair', 'poor'] as const
 
-export const MOVE_LABEL: Record<string, string> = { transfer: 'Transfer (PTR)', return: 'Return', reissue: 'Issue (PAR / ICS)' }
+export const MOVE_LABEL: Record<string, string> = { transfer: 'Transfer (PTR)', return: 'Return', reissue: 'Issue (PAR / ICS)', void: 'Voided PAR / ICS' }
 
 export const DISPOSAL_MODES: [string, string][] = [
   ['condemnation', 'Condemnation'],

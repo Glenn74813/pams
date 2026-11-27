@@ -117,7 +117,8 @@ public class PaymentController {
     record Tranche(Long id, Long contractId, Long poId, int seq, String description, BigDecimal percentage, BigDecimal amount, LocalDate dueDate,
                    String deliverable, String rc, String mfoPap, String uacs, String status, String ors, String dv, Long createdBy, Long approvedBy,
                    LocalDateTime approvedAt, Long paidBy, LocalDate paidDate, String method, String reference, BigDecimal amountPaid,
-                   BigDecimal retention, BigDecimal ld, BigDecimal wtax, String remarks, String payableNumber, String supplier, String parentStatus) {
+                   BigDecimal retention, BigDecimal ld, BigDecimal wtax, String remarks, String payableNumber, String supplier, String parentStatus,
+                   String orNumber, LocalDate orDate) {
 
         String payableType() {
             return contractId != null ? "contract" : "purchase_order";
@@ -137,7 +138,7 @@ public class PaymentController {
                               String uacsCode, String status, boolean overdue, Integer daysOverdue, String orsNumber, String dvNumber, LocalDate paidDate,
                               String paymentMethod, String paymentReference, BigDecimal amountPaid, BigDecimal retentionAmount, BigDecimal ldDeducted,
                               BigDecimal withholdingTax, String remarks, Ref createdBy, Ref approvedBy, OffsetDateTime approvedAt, Ref paidBy,
-                              boolean canEdit, boolean canApprove, boolean canPay) {
+                              String orNumber, LocalDate orDate, boolean canEdit, boolean canApprove, boolean canPay, boolean canRecordReceipt) {
     }
 
     public record ScheduleView(String type, Long id, String reference, String title, String status, Ref supplier, BigDecimal baseAmount,
@@ -313,7 +314,7 @@ public class PaymentController {
     }
 
     public record PayInput(LocalDate paidDate, String paymentMethod, String paymentReference, BigDecimal amountPaid, BigDecimal retentionAmount,
-                           BigDecimal ldDeducted, BigDecimal withholdingTax, String remarks) {
+                           BigDecimal ldDeducted, BigDecimal withholdingTax, String remarks, String orNumber, LocalDate orDate) {
     }
 
     /** Records the release: check/ADA/LDDAP reference, deductions, and the net paid (gross less deductions). */
@@ -350,13 +351,14 @@ public class PaymentController {
         if (in.amountPaid() != null && in.amountPaid().compareTo(net) != 0) {
             throw ApiException.validation("amount_paid", "The amount paid is the tranche less deductions: ₱" + ProcurementRules.peso(net) + ".");
         }
+        String or = receipt(in.orNumber(), in.orDate(), date);
         Timestamp now = Timestamp.valueOf(Times.now());
         jdbc.update("""
                 update payment_tranches set status = 'paid', paid_date = ?, payment_method = ?, payment_reference = ?, amount_paid = ?, retention_amount = ?,
-                  ld_deducted = ?, withholding_tax = ?, remarks = ?, paid_by = ?, paid_at = ?, updated_at = ?
+                  ld_deducted = ?, withholding_tax = ?, remarks = ?, paid_by = ?, paid_at = ?, updated_at = ?, or_number = ?, or_date = ?
                 where id = ?""",
                 java.sql.Date.valueOf(date), in.paymentMethod(), ref, net, retention, ld, wtax, in.remarks() == null ? t.remarks() : blank(in.remarks()),
-                me.getId(), now, now, id);
+                me.getId(), now, now, or, or == null || in.orDate() == null ? null : java.sql.Date.valueOf(in.orDate()), id);
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("status", "paid");
         after.put("amount_paid", net);
@@ -364,9 +366,45 @@ public class PaymentController {
         after.put("ld_deducted", ld);
         after.put("withholding_tax", wtax);
         after.put("payment_reference", ref);
+        after.put("or_number", or);
         audit.record("paid", TYPE, id, "Payment tranche " + t.seq() + " of " + p.label() + " paid: ₱" + ProcurementRules.peso(net) + " net by "
                 + label(in.paymentMethod()) + " " + ref, Map.of("status", "for_payment"), after);
         return scheduleView(p);
+    }
+
+    public record ReceiptInput(String orNumber, LocalDate orDate) {
+    }
+
+    /** The official receipt the supplier issued for a paid tranche, recorded when it arrives (TOR B 5.5). */
+    @PutMapping("/tranches/{id}/receipt")
+    @PreAuthorize(MANAGE)
+    @Transactional
+    public ScheduleView recordReceipt(@PathVariable Long id, @RequestBody ReceiptInput in) {
+        Tranche t = tranche(id, true);
+        Payable p = payable(t.payableType(), t.payableId(), false);
+        if (!"paid".equals(t.status())) throw ApiException.of(HttpStatus.CONFLICT, "The supplier's official receipt is recorded once the tranche is paid.");
+        String or = receipt(in.orNumber(), in.orDate(), t.paidDate());
+        if (or == null) throw ApiException.validation("or_number", "Enter the official receipt number.");
+        jdbc.update("update payment_tranches set or_number = ?, or_date = ?, updated_at = ? where id = ?", or,
+                in.orDate() == null ? null : java.sql.Date.valueOf(in.orDate()), Timestamp.valueOf(Times.now()), id);
+        Map<String, Object> before = new LinkedHashMap<>();
+        before.put("or_number", t.orNumber());
+        before.put("or_date", t.orDate() == null ? null : t.orDate().toString());
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("or_number", or);
+        after.put("or_date", in.orDate() == null ? null : in.orDate().toString());
+        audit.record("updated", TYPE, id, "Recorded official receipt " + or + " for payment tranche " + t.seq() + " of " + p.label(), before, after);
+        return scheduleView(p);
+    }
+
+    /** The OR number, checked: no OR date without a number, and the receipt is not dated before the payment or in the future. */
+    private static String receipt(String number, LocalDate date, LocalDate paid) {
+        String or = blank(number);
+        if (or != null && or.length() > 100) throw ApiException.validation("or_number", "The official receipt number is at most 100 characters.");
+        if (date != null && or == null) throw ApiException.validation("or_number", "Enter the official receipt number for the date given.");
+        if (date != null && date.isAfter(LocalDate.now(Times.ZONE))) throw ApiException.validation("or_date", "The official receipt date cannot be in the future.");
+        if (date != null && paid != null && date.isBefore(paid)) throw ApiException.validation("or_date", "The official receipt cannot be dated before the payment.");
+        return or;
     }
 
     // ───────────────────────── forms ─────────────────────────
@@ -574,7 +612,7 @@ public class PaymentController {
                    t.responsibility_center, t.mfo_pap, t.uacs_code, t.status, t.ors_number, t.dv_number, t.created_by, t.approved_by, t.approved_at,
                    t.paid_by, t.paid_date, t.payment_method, t.payment_reference, t.amount_paid, t.retention_amount, t.ld_deducted, t.withholding_tax,
                    t.remarks, coalesce(c.contract_number, po.po_number) as payable_number, coalesce(s1.name, s2.name) as supplier_name,
-                   coalesce(c.status, po.status) as parent_status
+                   coalesce(c.status, po.status) as parent_status, t.or_number, t.or_date
             from payment_tranches t
             left join contracts c on c.id = t.contract_id
             left join purchase_orders po on po.id = t.purchase_order_id
@@ -601,7 +639,7 @@ public class PaymentController {
                 rs.getTimestamp("approved_at") == null ? null : rs.getTimestamp("approved_at").toLocalDateTime(), rs.getObject("paid_by", Long.class),
                 date(rs, "paid_date"), rs.getString("payment_method"), rs.getString("payment_reference"), rs.getBigDecimal("amount_paid"),
                 rs.getBigDecimal("retention_amount"), rs.getBigDecimal("ld_deducted"), rs.getBigDecimal("withholding_tax"), rs.getString("remarks"),
-                rs.getString("payable_number"), rs.getString("supplier_name"), rs.getString("parent_status"));
+                rs.getString("payable_number"), rs.getString("supplier_name"), rs.getString("parent_status"), rs.getString("or_number"), date(rs, "or_date"));
     }
 
     private ScheduleView scheduleView(Payable p) {
@@ -636,9 +674,10 @@ public class PaymentController {
                     t.dueDate(), t.deliverable(), t.rc(), t.mfoPap(), t.uacs(), t.status(), overdue, overdue ? (int) ChronoUnit.DAYS.between(t.dueDate(), today) : null,
                     t.ors(), t.dv(), t.paidDate(), t.method(), t.reference(), t.amountPaid(), t.retention(), t.ld(), t.wtax(), t.remarks(),
                     ref(t.createdBy(), names), ref(t.approvedBy(), names), Times.toOffset(t.approvedAt()), ref(t.paidBy(), names),
-                    manage && "pending".equals(t.status()),
+                    t.orNumber(), t.orDate(), manage && "pending".equals(t.status()),
                     approve && "pending".equals(t.status()) && parentPayable && (sa || !me.getId().equals(t.createdBy())),
-                    manage && "for_payment".equals(t.status()) && (sa || !me.getId().equals(t.approvedBy()))));
+                    manage && "for_payment".equals(t.status()) && (sa || !me.getId().equals(t.approvedBy())),
+                    manage && "paid".equals(t.status())));
         }
         return out;
     }

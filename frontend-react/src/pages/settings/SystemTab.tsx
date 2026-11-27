@@ -54,6 +54,11 @@ function SystemForm({ initial, editable }: { initial: SystemSettings; editable: 
           <span className="hint">0 turns it off. When on, anyone whose password is older than this must change it before using the system.</span>
         </div>
         <div className="field">
+          <label htmlFor="sys-pwh">Password history</label>
+          <input id="sys-pwh" type="number" min={0} max={24} value={f.password_history_count} onChange={num('password_history_count')} disabled={!editable} />
+          <span className="hint">A new password may not repeat the current one or any of the last this-many passwords (the current one included). 0 turns it off.</span>
+        </div>
+        <div className="field">
           <label htmlFor="sys-url">App address</label>
           <input id="sys-url" type="url" placeholder={window.location.origin} value={f.app_url} onChange={(e) => setF({ ...f, app_url: e.target.value })} disabled={!editable} />
           <span className="hint">

@@ -20,7 +20,7 @@ public final class InventoryViews {
     public record CategoryRef(Long id, String name) {
     }
 
-    public record CategoryView(Long id, String name, Long parentId, boolean isLeaf, long itemsCount) {
+    public record CategoryView(Long id, String name, Long parentId, boolean isLeaf, long itemsCount, String accountCode, String accountTitle) {
     }
 
     public record SupplierRef(Long id, String name) {

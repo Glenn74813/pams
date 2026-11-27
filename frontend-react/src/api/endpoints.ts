@@ -185,10 +185,10 @@ export interface ItemFilters {
 export const inventoryApi = {
   config: () => api<InventoryConfig>('GET', '/inventory/config'),
   categories: () => api<Category[]>('GET', '/inventory/categories'),
-  createCategory: (name: string, parent_id: number | null) =>
-    api<Category>('POST', '/inventory/categories', { name, parent_id }),
-  updateCategory: (id: number, name: string, parent_id: number | null) =>
-    api<Category>('PUT', `/inventory/categories/${id}`, { name, parent_id }),
+  createCategory: (name: string, parent_id: number | null, account?: { account_code: string; account_title: string }) =>
+    api<Category>('POST', '/inventory/categories', { name, parent_id, ...account }),
+  updateCategory: (id: number, name: string, parent_id: number | null, account?: { account_code: string; account_title: string }) =>
+    api<Category>('PUT', `/inventory/categories/${id}`, { name, parent_id, ...account }),
   deleteCategory: (id: number) => api<{ message: string }>('DELETE', `/inventory/categories/${id}`),
 
   items: (f: ItemFilters) => api<Paged<Item>>('GET', '/inventory/items', undefined, { params: { ...f } }),
@@ -343,6 +343,24 @@ export const assetsApi = {
   runDepreciation: (period?: string) =>
     api<{ message: string; months_posted: number; assets: number; amount_posted: number }>('POST', '/depreciation/run', { period }),
   gatePasses: (id: number) => api<GatePass[]>('GET', `/gate-pass/property/${id}`),
+  voidDocument: (document_number: string, reason: string) =>
+    api<{ message: string; document_number: string; document_type: 'PAR' | 'ICS'; assets: number }>('POST', '/properties/void-document', { document_number, reason }),
+  voided: (f: { document_type?: string; search?: string }) => api<VoidedDocument[]>('GET', '/properties/voided-documents', undefined, { params: f }),
+}
+
+export interface VoidedDocument {
+  id: number
+  document_number: string
+  document_type: 'PAR' | 'ICS'
+  issued_date: string | null
+  holder_id: number | null
+  holder_name: string | null
+  asset_count: number
+  total_amount: number
+  assets: string | null
+  reason: string
+  voided_by: string | null
+  voided_at: string
 }
 
 export const peopleApi = {
@@ -454,6 +472,8 @@ export interface PrInput {
   fiscal_year?: number
   purpose: string
   priority: 'low' | 'medium' | 'high'
+  /** Omitted: follows the lines' procurement category. */
+  pr_type?: string | null
   remarks?: string | null
   items: PlanLineInput[]
 }
@@ -666,6 +686,8 @@ export interface IarInput {
   inspection_date?: string
   observations?: string | null
   remarks?: string | null
+  invoice_number?: string | null
+  invoice_date?: string | null
   items: { purchase_order_item_id: number; quantity_received: number; quantity_accepted: number; quantity_rejected: number; remarks?: string | null }[]
 }
 

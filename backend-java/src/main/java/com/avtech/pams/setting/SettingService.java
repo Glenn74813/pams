@@ -19,6 +19,8 @@ public class SettingService {
     public static final String PASSWORD_MIN_LENGTH = "password_min_length";
     /** Days before a password must be changed; 0 turns expiry off. */
     public static final String PASSWORD_EXPIRY_DAYS = "password_expiry_days";
+    /** How many earlier passwords (the current one included) a new password may not repeat; 0 turns the check off. */
+    public static final String PASSWORD_HISTORY_COUNT = "password_history_count";
     /** Address people open the app at; QR labels link here. Empty = the pams.app-url setting. */
     public static final String APP_URL = "app_url";
 
@@ -27,7 +29,8 @@ public class SettingService {
             FEFO_WARNING_DAYS, "30",
             IDLE_TIMEOUT_MINUTES, "30",
             PASSWORD_MIN_LENGTH, "8",
-            PASSWORD_EXPIRY_DAYS, "0");
+            PASSWORD_EXPIRY_DAYS, "0",
+            PASSWORD_HISTORY_COUNT, "5");
 
     private final JdbcTemplate jdbc;
 
@@ -70,6 +73,10 @@ public class SettingService {
 
     public int passwordExpiryDays() {
         return Math.max(0, parse(get(PASSWORD_EXPIRY_DAYS), 0));
+    }
+
+    public int passwordHistoryCount() {
+        return Math.max(0, Math.min(24, parse(get(PASSWORD_HISTORY_COUNT), 5)));
     }
 
     private static int parse(String v, int fallback) {

@@ -19,7 +19,7 @@ import { AssetMaintenance, LocationHistory, MoveLocationForm, PhotoPanel } from 
 import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'details' | 'history' | 'location' | 'maintenance' | 'depreciation' | 'gate'
-type Action = 'transfer' | 'return' | 'issue' | 'edit' | 'move' | null
+type Action = 'transfer' | 'return' | 'issue' | 'edit' | 'move' | 'void' | null
 
 interface Props {
   assetId: number
@@ -134,6 +134,11 @@ export function AssetDetailModal({ assetId, onClose, onChanged }: Props) {
                 🖨 {a.item?.classification === 'ppe' ? 'PAR' : 'ICS'}
               </button>
             )}
+            {a.accountability_number && a.holder && a.status === 'assigned' && (can('assign_properties') || can('transfer_properties')) && (
+              <button className="btn btn-outline btn-sm" onClick={() => setAction('void')}>
+                ⊘ Void {a.item?.classification === 'ppe' ? 'PAR' : 'ICS'}
+              </button>
+            )}
             {can('view_properties') && <ExcelButton path={`/reports/property-card/${a.id}/export`} name={`PropertyCard_${a.tag_number}.xlsx`} label="Property Card" />}
           </div>
 
@@ -148,7 +153,19 @@ export function AssetDetailModal({ assetId, onClose, onChanged }: Props) {
               }}
             />
           )}
-          {action && action !== 'edit' && action !== 'move' && (
+          {action === 'void' && (
+            <VoidForm
+              asset={a}
+              onCancel={() => setAction(null)}
+              onDone={(msg) => {
+                setAction(null)
+                asset.refetch()
+                history.refetch()
+                onChanged(msg)
+              }}
+            />
+          )}
+          {action && action !== 'edit' && action !== 'move' && action !== 'void' && (
             <MoveForm
               asset={a}
               kind={action}
@@ -527,6 +544,47 @@ function EditForm({ asset, onCancel, onDone }: { asset: Asset; onCancel: () => v
         </button>
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Voids the PAR/ICS the asset is held under, as issued in error: every asset on it goes back to the property office (TOR C 16.3, 17.3). */
+function VoidForm({ asset, onCancel, onDone }: { asset: Asset; onCancel: () => void; onDone: (m: string) => void }) {
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const kind = asset.item?.classification === 'ppe' ? 'PAR' : 'ICS'
+  const run = useMutation({
+    mutationFn: () => assetsApi.voidDocument(asset.accountability_number ?? '', reason.trim()),
+    onSuccess: (r) => onDone(r.message),
+    onError: (e) => setError(e instanceof ApiError ? e.message : `Could not void the ${kind}.`),
+  })
+  return (
+    <form
+      className="reject-box"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        setError(null)
+        run.mutate()
+      }}
+    >
+      {error && <div className="alert alert-error">{error}</div>}
+      <p>
+        Void {kind} <span className="mono">{asset.accountability_number}</span> issued to {asset.holder?.name}? Every asset on it goes back to the property office,
+        the number is not used again, and the voided {kind} stays on record. Use this for a document issued in error; a transfer made in error is undone by
+        transferring back.
+      </p>
+      <div className="field">
+        <label htmlFor="void-reason">Reason *</label>
+        <textarea id="void-reason" rows={2} value={reason} minLength={5} maxLength={1000} required onChange={(e) => setReason(e.target.value)} />
+      </div>
+      <div className="modal-footer">
+        <button type="button" className="btn btn-secondary" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-danger" disabled={reason.trim().length < 5 || run.isPending}>
+          {run.isPending ? 'Voiding…' : `Void ${kind}`}
         </button>
       </div>
     </form>

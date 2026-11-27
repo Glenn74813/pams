@@ -107,7 +107,7 @@ public class ReceivingController {
 
     public record IarView(Long id, String iarNumber, Ref purchaseOrder, Ref supplier, Ref purchaseRequest, Ref department, LocalDate deliveryDate,
                           LocalDate inspectionDate, Ref inspector, String status, int totalItemsOrdered, int totalItemsReceived,
-                          int totalItemsAccepted, int totalItemsRejected, String observations, String remarks, String acceptanceStatus,
+                          int totalItemsAccepted, int totalItemsRejected, String observations, String remarks, String invoiceNumber, LocalDate invoiceDate, String acceptanceStatus,
                           Ref accepter, OffsetDateTime acceptedAt, List<LineView> items, boolean canEdit, boolean canAccept, boolean canReject,
                           boolean canDelete, OffsetDateTime createdAt) {
     }
@@ -134,7 +134,8 @@ public class ReceivingController {
     public record LineInput(Long purchaseOrderItemId, Integer quantityReceived, Integer quantityAccepted, Integer quantityRejected, String remarks) {
     }
 
-    public record IarInput(Long purchaseOrderId, LocalDate deliveryDate, LocalDate inspectionDate, String observations, String remarks, List<LineInput> items) {
+    public record IarInput(Long purchaseOrderId, LocalDate deliveryDate, LocalDate inspectionDate, String observations, String remarks, String invoiceNumber,
+                           LocalDate invoiceDate, List<LineInput> items) {
     }
 
     @PostMapping("/inspection-reports")
@@ -340,6 +341,14 @@ public class ReceivingController {
         }
         r.setDeliveryDate(in.deliveryDate());
         r.setInspectionDate(inspected);
+        // The supplier's invoice that came with the delivery (Appendix 62: Invoice No. / Date).
+        String invoice = blank(in.invoiceNumber());
+        if (invoice != null && invoice.length() > 100) throw ApiException.validation("invoice_number", "The invoice number is at most 100 characters.");
+        if (in.invoiceDate() != null && invoice == null) throw ApiException.validation("invoice_number", "Enter the invoice number for the invoice date given.");
+        if (in.invoiceDate() != null && in.invoiceDate().isAfter(today)) throw ApiException.validation("invoice_date", "The invoice date cannot be in the future.");
+        if (in.invoiceDate() != null && in.invoiceDate().isBefore(po.getOrderDate())) throw ApiException.validation("invoice_date", "Invoiced before the purchase order was issued?");
+        r.setInvoiceNumber(invoice);
+        r.setInvoiceDate(invoice == null ? null : in.invoiceDate());
         r.setObservations(blank(in.observations()));
         r.setRemarks(blank(in.remarks()));
         r.getItems().clear();
@@ -401,7 +410,7 @@ public class ReceivingController {
                     po == null ? null : new Ref(po.getSupplierId(), suppliers.get(po.getSupplierId())),
                     pr == null ? null : new Ref(po.getPurchaseRequestId(), pr[0]), pr == null ? null : new Ref(Long.valueOf(pr[1]), pr[2]),
                     r.getDeliveryDate(), r.getInspectionDate(), new Ref(r.getInspectedBy(), names.get(r.getInspectedBy())), r.getStatus(), r.getTotalOrdered(),
-                    r.getTotalReceived(), r.getTotalAccepted(), r.getTotalRejected(), r.getObservations(), r.getRemarks(), r.getAcceptanceStatus(),
+                    r.getTotalReceived(), r.getTotalAccepted(), r.getTotalRejected(), r.getObservations(), r.getRemarks(), r.getInvoiceNumber(), r.getInvoiceDate(), r.getAcceptanceStatus(),
                     r.getAcceptedBy() == null ? null : new Ref(r.getAcceptedBy(), names.get(r.getAcceptedBy())), Times.toOffset(r.getAcceptedAt()), lines,
                     inspector && r.isPending(), accepter && !own && r.isPending() && !"failed".equals(r.getStatus()), accepter && !own && r.isPending(),
                     inspector && r.isPending(), Times.toOffset(r.getCreatedAt())));
@@ -416,6 +425,8 @@ public class ReceivingController {
         m.put("delivery_date", r.getDeliveryDate() == null ? null : r.getDeliveryDate().toString());
         m.put("accepted", r.getTotalAccepted());
         m.put("rejected", r.getTotalRejected());
+        m.put("invoice_number", r.getInvoiceNumber());
+        m.put("invoice_date", r.getInvoiceDate() == null ? null : r.getInvoiceDate().toString());
         return m;
     }
 

@@ -26,7 +26,7 @@ const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.m
 const num = (v: string) => (v.trim() === '' ? 0 : Number(v))
 const round2 = (v: number) => Math.round(v * 100) / 100
 
-type Mode = { kind: 'add' } | { kind: 'edit'; t: Tranche } | { kind: 'approve'; t: Tranche } | { kind: 'pay'; t: Tranche } | null
+type Mode = { kind: 'add' } | { kind: 'edit'; t: Tranche } | { kind: 'approve'; t: Tranche } | { kind: 'pay'; t: Tranche } | { kind: 'receipt'; t: Tranche } | null
 
 /** Payment schedule of a contract or purchase order (TOR B 7.4), for its detail window. */
 export function PaymentsPanel({ type, id, amount }: Props) {
@@ -81,6 +81,7 @@ export function PaymentsPanel({ type, id, amount }: Props) {
       )}
       {mode?.kind === 'approve' && <ApproveForm t={mode.t} onCancel={() => setMode(null)} onSaved={done} onError={fail} />}
       {mode?.kind === 'pay' && s && <PayForm s={s} t={mode.t} onCancel={() => setMode(null)} onSaved={done} onError={fail} />}
+      {mode?.kind === 'receipt' && <ReceiptForm t={mode.t} onCancel={() => setMode(null)} onSaved={done} onError={fail} />}
       <div className="table-wrap">
         <table className="table table-compact">
           <thead>
@@ -125,6 +126,7 @@ export function PaymentsPanel({ type, id, amount }: Props) {
                         {t.ld_deducted > 0 && ` · LD ${formatPeso(t.ld_deducted)}`}
                         {t.withholding_tax > 0 && ` · tax ${formatPeso(t.withholding_tax)}`}
                       </div>
+                      <div className="muted">{t.or_number ? `OR ${t.or_number}${t.or_date ? ' · ' + formatDate(t.or_date) : ''}` : 'Official receipt not yet recorded'}</div>
                     </>
                   ) : t.approved_by ? (
                     <span className="muted">approved by {t.approved_by.name}</span>
@@ -143,6 +145,11 @@ export function PaymentsPanel({ type, id, amount }: Props) {
                       {t.can_pay && (
                         <button className="btn btn-primary btn-sm" onClick={() => setMode({ kind: 'pay', t })}>
                           Pay
+                        </button>
+                      )}
+                      {t.can_record_receipt && (
+                        <button className="btn btn-outline btn-sm" onClick={() => setMode({ kind: 'receipt', t })}>
+                          {t.or_number ? 'Edit OR' : 'Record OR'}
                         </button>
                       )}
                       {t.can_edit && (
@@ -337,6 +344,8 @@ function PayForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: PaymentS
   const [retention, setRetention] = useState('')
   const [ld, setLd] = useState(s.ld_available > 0 ? String(Math.min(s.ld_available, t.amount)) : '')
   const [wtax, setWtax] = useState('')
+  const [orNo, setOrNo] = useState('')
+  const [orDate, setOrDate] = useState('')
   const net = round2(t.amount - num(retention) - num(ld) - num(wtax))
   const pay = useMutation({
     mutationFn: () =>
@@ -348,6 +357,8 @@ function PayForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: PaymentS
         ld_deducted: num(ld),
         withholding_tax: num(wtax),
         amount_paid: net,
+        or_number: orNo.trim() || null,
+        or_date: orNo.trim() && orDate ? orDate : null,
       }),
     onSuccess: (r) => onSaved(r, `Tranche ${t.sequence_no} paid: ${formatPeso(net)}.`),
     onError: (e) => onError(e, 'Could not record the payment.'),
@@ -389,6 +400,15 @@ function PayForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: PaymentS
           <label htmlFor="pp-tax">Withholding tax (₱)</label>
           <input id="pp-tax" type="number" min={0} step="0.01" value={wtax} onChange={(e) => setWtax(e.target.value)} />
         </div>
+        <div className="field">
+          <label htmlFor="pp-or">Supplier's official receipt no.</label>
+          <input id="pp-or" value={orNo} maxLength={100} onChange={(e) => setOrNo(e.target.value)} />
+          <span className="hint">Leave blank if the OR comes later; record it then.</span>
+        </div>
+        <div className="field">
+          <label htmlFor="pp-ord">OR date</label>
+          <input id="pp-ord" type="date" value={orDate} min={date} max={today()} disabled={!orNo.trim()} onChange={(e) => setOrDate(e.target.value)} />
+        </div>
       </div>
       <p>
         Net paid: <strong className={net < 0 ? 'short' : ''}>{formatPeso(net)}</strong>
@@ -399,6 +419,42 @@ function PayForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: PaymentS
         </button>
         <button className="btn btn-primary" disabled={!ref.trim() || net < 0 || num(ld) > s.ld_available || pay.isPending} onClick={() => pay.mutate()}>
           Record payment
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** The official receipt the supplier issued for a paid tranche (TOR B 5.5). */
+function ReceiptForm({ t, onCancel, onSaved, onError }: FormProps & { t: Tranche }) {
+  const [orNo, setOrNo] = useState(t.or_number ?? '')
+  const [orDate, setOrDate] = useState(t.or_date ?? '')
+  const save = useMutation({
+    mutationFn: () => paymentsApi.recordReceipt(t.id, { or_number: orNo.trim(), or_date: orDate || null }),
+    onSuccess: (r) => onSaved(r, `Official receipt ${orNo.trim()} recorded for tranche ${t.sequence_no}.`),
+    onError: (e) => onError(e, 'Could not record the official receipt.'),
+  })
+  return (
+    <div className="reject-box">
+      <p>
+        Official receipt for tranche {t.sequence_no} ({t.description}), paid {formatDate(t.paid_date)}: {formatPeso(t.amount_paid)} net.
+      </p>
+      <div className="form-grid three">
+        <div className="field">
+          <label htmlFor="or-no">OR no. *</label>
+          <input id="or-no" value={orNo} maxLength={100} onChange={(e) => setOrNo(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="or-date">OR date</label>
+          <input id="or-date" type="date" value={orDate} min={t.paid_date ?? undefined} max={today()} onChange={(e) => setOrDate(e.target.value)} />
+        </div>
+      </div>
+      <div className="modal-footer">
+        <button className="btn btn-secondary" onClick={onCancel}>
+          Cancel
+        </button>
+        <button className="btn btn-primary" disabled={!orNo.trim() || save.isPending} onClick={() => save.mutate()}>
+          Save
         </button>
       </div>
     </div>

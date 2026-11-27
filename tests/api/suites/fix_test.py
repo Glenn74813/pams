@@ -104,6 +104,8 @@ s,d=call('DELETE','/departments/1',tok=SA); ok('#44 an office in use cannot be d
 s,d=call('POST','/departments',{'name':'ZZ Other','code':'ZZO'},T['eu']); ok('#44 end user cannot add offices', s==403, d)
 s,d=call('DELETE',f"/departments/{dp['id']}",tok=SA); ok('#44 delete an unused office', s==200, d)
 
+# The Super Admin's own password must be fresh, or turning expiry on locks the suite out too.
+sql("update users set password_changed_at = now() where email = 'superadmin@inventory.com'")
 must(*call('PUT','/settings',{'capitalization_threshold':50000,'password_expiry_days':30},SA))
 sql(f"update users set password_changed_at = {TS(-40)} where id = {ids['d']}")
 s,d=call('GET','/auth/me',tok=TD); ok('#44 expired password flagged', s==200 and d.get('password_expired') is True, d)

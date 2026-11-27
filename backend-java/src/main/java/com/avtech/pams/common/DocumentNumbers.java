@@ -25,7 +25,8 @@ public class DocumentNumbers {
             "bac_meetings.meeting_number", "bac_resolutions.resolution_number", "purchase_orders.po_number",
             "inspection_acceptance_reports.iar_number", "contracts.contract_number", "framework_calloffs.calloff_number", "suppliers.vendor_code",
             "physical_inventory_counts.count_number", "clearance_certificates.certificate_number", "signing_requests.request_number", "unsolicited_offers.offer_number",
-            "requests.ics_low_number", "semi_expendable_issues.ics_number", "semi_expendable_returns.rrsp_number");
+            "requests.ics_low_number", "semi_expendable_issues.ics_number", "semi_expendable_returns.rrsp_number",
+            "property_maintenance.job_order_number");
 
     private final JdbcTemplate jdbc;
     private final Db db;

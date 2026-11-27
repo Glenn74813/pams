@@ -26,9 +26,29 @@ public class PasswordPolicy {
             "philippines1!", "qwerty@123", "1qaz@wsx", "1q2w3e4r!", "zaq1@wsx", "password@1");
 
     private final SettingService settings;
+    private final PasswordHistory history;
 
-    public PasswordPolicy(SettingService settings) {
+    public PasswordPolicy(SettingService settings, PasswordHistory history) {
         this.settings = settings;
+        this.history = history;
+    }
+
+    /** The rules above, plus: not the user's current password nor a recent one (Settings → password history). */
+    public void checkChange(String field, com.avtech.pams.user.User user, String password, String confirmation) {
+        check(field, password, confirmation, user.getEmail());
+        history.check(field, user, password);
+    }
+
+    /** Sets a new password hash, filing the old one in the history. */
+    public void replace(com.avtech.pams.user.User user, String newHash) {
+        history.remember(user, user.getPasswordHash());
+        user.setPasswordHash(newHash);
+        user.setPasswordChangedAt(com.avtech.pams.common.Times.now());
+    }
+
+    /** Removes a user's password history before the account is deleted. */
+    public void forget(Long userId) {
+        history.forget(userId);
     }
 
     /** The user's password is older than the configured expiry (Settings → System). */

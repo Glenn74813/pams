@@ -72,6 +72,10 @@ public class PurchaseRequest extends Timestamped {
     @Column(nullable = false)
     private String priority = "medium";
 
+    /** goods, general_services, infrastructure or consulting (TOR B 1.1d). */
+    @Column(name = "pr_type", nullable = false)
+    private String prType = "goods";
+
     @Column(name = "total_amount")
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
@@ -165,6 +169,8 @@ public class PurchaseRequest extends Timestamped {
     public void setCurrentStep(Integer currentStep) { this.currentStep = currentStep; }
     public String getPriority() { return priority; }
     public void setPriority(String priority) { this.priority = priority; }
+    public String getPrType() { return prType; }
+    public void setPrType(String prType) { this.prType = prType; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public String getCafNumber() { return cafNumber; }
     public void setCafNumber(String cafNumber) { this.cafNumber = cafNumber; }

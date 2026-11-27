@@ -96,6 +96,8 @@ export interface Category {
   parent_id: number | null
   is_leaf: boolean
   items_count: number
+  account_code: string | null
+  account_title: string | null
 }
 
 export interface ItemRef {
@@ -635,6 +637,15 @@ export interface PrStep {
   remarks: string | null
 }
 
+export type PrType = 'goods' | 'general_services' | 'infrastructure' | 'consulting'
+
+export const PR_TYPE_LABELS: Record<PrType, string> = {
+  goods: 'Goods',
+  general_services: 'General support services',
+  infrastructure: 'Infrastructure',
+  consulting: 'Consulting services',
+}
+
 export interface PurchaseRequest {
   id: number
   pr_number: string
@@ -648,6 +659,7 @@ export interface PurchaseRequest {
   stage_label: string
   current_step: number | null
   priority: 'low' | 'medium' | 'high'
+  pr_type: PrType
   total_amount: number
   caf_number: string | null
   caf_certifier: NamedRef | null
@@ -1082,6 +1094,8 @@ export interface InspectionReport {
   total_items_rejected: number
   observations: string | null
   remarks: string | null
+  invoice_number: string | null
+  invoice_date: string | null
   acceptance_status: 'pending' | 'accepted' | 'partially_accepted' | 'rejected'
   accepter: NamedRef | null
   accepted_at: string | null
@@ -1319,6 +1333,7 @@ export interface SystemSettings {
   idle_timeout_minutes: number
   password_min_length: number
   password_expiry_days: number
+  password_history_count: number
   app_url: string
 }
 

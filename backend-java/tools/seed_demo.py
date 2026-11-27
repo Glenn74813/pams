@@ -335,9 +335,14 @@ def main():
     # ── categories, items and opening stock ─────────────────────────────
     step('categories, items and opening stock')
     CAT = {}
-    for c in ['Office Supplies', 'Janitorial Supplies', 'ICT Equipment', 'Furniture and Fixtures', 'Medical Supplies', 'Safety Equipment',
-              'Electrical Supplies', 'Medical Equipment', 'Printing Supplies', 'Communication Equipment']:
-        r = call('POST', '/inventory/categories', {'name': c}, SA)
+    # Each category is booked to its Revised Chart of Accounts (UACS) account, for the NGAS items summary.
+    accounts = {'Office Supplies': ('10404010', 'Office Supplies Inventory'), 'Janitorial Supplies': ('10404990', 'Other Supplies and Materials Inventory'),
+                'ICT Equipment': ('10605030', 'Information and Communications Technology Equipment'), 'Furniture and Fixtures': ('10607010', 'Furniture and Fixtures'),
+                'Medical Supplies': ('10404070', 'Medical, Dental and Laboratory Supplies Inventory'), 'Safety Equipment': ('10605990', 'Other Machinery and Equipment'),
+                'Electrical Supplies': ('10404990', 'Other Supplies and Materials Inventory'), 'Medical Equipment': ('10605110', 'Medical Equipment'),
+                'Printing Supplies': ('10404010', 'Office Supplies Inventory'), 'Communication Equipment': ('10605070', 'Communication Equipment')}
+    for c, (code, title) in accounts.items():
+        r = call('POST', '/inventory/categories', {'name': c, 'account_code': code, 'account_title': title}, SA)
         CAT[c] = r.get('id') or r.get('category', {}).get('id')
     item_defs = [
         ('bond', 'Bond paper, A4, 80gsm', 'Office Supplies', 'ream', 'consumable', 20, 200, [(120, 245, None, 'PS-DBM')]),

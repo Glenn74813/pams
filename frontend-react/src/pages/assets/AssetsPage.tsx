@@ -19,7 +19,7 @@ import './assets.css'
 import { QrLabelSheet } from '../../components/QrLabelSheet'
 import { SearchSelect } from '../../components/SearchSelect'
 
-type Tab = 'register' | 'movements' | 'depreciation'
+type Tab = 'register' | 'movements' | 'voided' | 'depreciation'
 
 export function AssetsPage() {
   const { can } = useAuth()
@@ -36,6 +36,9 @@ export function AssetsPage() {
           <button className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>
             Transfers &amp; returns
           </button>
+          <button className={tab === 'voided' ? 'active' : ''} onClick={() => setTab('voided')}>
+            Voided PAR / ICS
+          </button>
           {can('edit_properties') && (
             <button className={tab === 'depreciation' ? 'active' : ''} onClick={() => setTab('depreciation')}>
               Depreciation
@@ -45,6 +48,7 @@ export function AssetsPage() {
       )}
       {tab === 'register' && <Register />}
       {tab === 'movements' && <Movements />}
+      {tab === 'voided' && <Voided />}
       {tab === 'depreciation' && <DepreciationRun />}
     </div>
   )
@@ -208,6 +212,7 @@ function Movements() {
           <option value="transfer">Transfers (PTR)</option>
           <option value="return">Returns</option>
           <option value="reissue">Issues</option>
+          <option value="void">Voided PAR / ICS</option>
         </SearchSelect>
       </div>
       <div className="table-wrap">
@@ -250,6 +255,78 @@ function Movements() {
         </table>
       </div>
       <Pager pagination={list.data?.pagination} onPage={setPage} />
+    </>
+  )
+}
+
+/** PARs and ICSs voided as issued in error (TOR C 16.4, 17.4). Void one from the asset's window. */
+function Voided() {
+  const [type, setType] = useState('')
+  const [search, setSearch] = useState('')
+  const q = useDebounced(search.trim())
+  const list = useQuery({ queryKey: ['voided-documents', type, q], queryFn: () => assetsApi.voided({ document_type: type || undefined, search: q || undefined }) })
+  return (
+    <>
+      <div className="toolbar">
+        <input type="search" placeholder="Search document no., accountable officer or property no." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search voided documents" />
+        <SearchSelect value={type} onChange={(e) => setType(e.target.value)} aria-label="Document type">
+          <option value="">PAR and ICS</option>
+          <option value="PAR">PAR only</option>
+          <option value="ICS">ICS only</option>
+        </SearchSelect>
+      </div>
+      <p className="muted small">To void a PAR or ICS issued in error, open one of its assets in the Asset register and choose Void.</p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Issued</th>
+              <th>Accountable officer</th>
+              <th>Assets</th>
+              <th>Amount</th>
+              <th>Reason</th>
+              <th>Voided</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.data?.map((v) => (
+              <tr key={v.id}>
+                <td>
+                  <span className="badge">{v.document_type}</span> <span className="mono">{v.document_number}</span>
+                </td>
+                <td>{formatDate(v.issued_date)}</td>
+                <td>{v.holder_name ?? '—'}</td>
+                <td className="clip" title={v.assets ?? ''}>
+                  {v.asset_count} · <span className="mono small">{v.assets}</span>
+                </td>
+                <td>{formatPeso(v.total_amount)}</td>
+                <td className="clip" title={v.reason}>
+                  {v.reason}
+                </td>
+                <td>
+                  {formatDate(v.voided_at)}
+                  {v.voided_by && <div className="muted small">{v.voided_by}</div>}
+                </td>
+              </tr>
+            ))}
+            {list.data && list.data.length === 0 && (
+              <tr>
+                <td colSpan={7} className="empty">
+                  No voided PAR or ICS.
+                </td>
+              </tr>
+            )}
+            {list.isPending && (
+              <tr>
+                <td colSpan={7} className="empty">
+                  Loading…
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }

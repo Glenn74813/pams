@@ -65,10 +65,14 @@ public class TorReportController {
     private final IrpForm irp;
     private final CnasForm cnas;
     private final CosUndertakingForm undertaking;
+    private final TorExtraReports extra;
+    private final com.avtech.pams.report.coa.CoaRfiForm rfi;
 
     public TorReportController(JdbcTemplate jdbc, Db db, SettingService settings, AuditService audit, TorListReports lists, TorPeriodReports periods, PpeLedgerCardForm ppeLedger,
                                SuppliesLedgerCardForm suppliesLedger, SemiExpendableCardForm semiCard, RegspiForm regspi, RspiForm rspi, ItrForm itr,
-                               IrpForm irp, CnasForm cnas, CosUndertakingForm undertaking) {
+                               IrpForm irp, CnasForm cnas, CosUndertakingForm undertaking, TorExtraReports extra, com.avtech.pams.report.coa.CoaRfiForm rfi) {
+        this.extra = extra;
+        this.rfi = rfi;
         this.jdbc = jdbc;
         this.db = db;
         this.settings = settings;
@@ -94,6 +98,11 @@ public class TorReportController {
     public Map<String, Object> options() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("departments", jdbc.queryForList("select id, name from departments order by name"));
+        m.put("categories", jdbc.queryForList("select id, name, parent_id, account_code from categories order by name"));
+        m.put("inspection_reports", jdbc.queryForList("""
+                select r.id, r.iar_number, r.delivery_date, po.po_number, s.name as supplier
+                from inspection_acceptance_reports r join purchase_orders po on po.id = r.purchase_order_id join suppliers s on s.id = po.supplier_id
+                order by r.delivery_date desc, r.id desc"""));
         m.put("suppliers", jdbc.queryForList("select id, name from suppliers order by name"));
         m.put("users", jdbc.queryForList("select u.id, u.name, u.email, d.name as department from users u left join departments d on d.id = u.department_id order by u.name"));
         m.put("semi_expendable_items", jdbc.queryForList("select id, code, name from items where is_semi_expandable = " + db.t() + " order by name"));
@@ -293,6 +302,9 @@ public class TorReportController {
                                                  @RequestParam(required = false) LocalDate to, @RequestParam(required = false) String format,
                                                  @RequestParam(name = "item_id", required = false) Long itemId,
                                                  @RequestParam(name = "count_type", required = false) String countType,
+                                                 @RequestParam(name = "department_id", required = false) Long departmentId,
+                                                 @RequestParam(name = "category_id", required = false) Long categoryId,
+                                                 @RequestParam(name = "idle_days", required = false) Integer idleDays,
                                                  @RequestParam(name = "entity_name", required = false) String entity) {
         String e = entity(entity);
         String type = blank(countType);
@@ -309,11 +321,26 @@ public class TorReportController {
             case "gate-passes" -> period(from, to, format, "Gate_Passes", "Gate pass register", p -> periods.gatePasses(p, e));
             case "transfers" -> period(from, to, format, "RTA_Register", "Transfers of accountability", p -> periods.transfers(p, e));
             case "reorder-point" -> period(from, to, format, "Reordering_Point", "Reordering point", p -> periods.reorderPoint(p, e));
+            case "pr-monitoring" -> period(from, to, format, "PR_Monthly_Monitoring", "PR monthly monitoring", p -> extra.prMonitoring(p, departmentId, e));
+            case "disregarded-prs" -> period(from, to, format, "Disregarded_PRs", "Summary of disregarded PRs", p -> extra.disregardedPrs(p, departmentId, idleDays, e));
+            case "category-movements" -> period(from, to, format, "Receipts_and_Issuances", "Summary of receipts and issuances", p -> extra.categoryMovements(p, categoryId, e));
+            case "category-issuances" -> period(from, to, format, "Monthly_Issuances", "Monthly issuances report", p -> extra.categoryIssuances(p, categoryId, e));
+            case "voided-documents" -> period(from, to, format, "Voided_PAR_ICS", "Voided PAR and ICS", p -> extra.voidedDocuments(p, e));
             default -> throw ApiException.notFound("Report");
         };
     }
 
-    /** {@code list} is assets, items, suppliers, users or available-supplies. */
+    /** COA Request for Inspection of a delivery, from its IAR; PDF with format=pdf. */
+    @GetMapping("/coa-rfi/{iarId}/export")
+    @PreAuthorize(REPORTS)
+    public ResponseEntity<byte[]> coaRfi(@PathVariable long iarId, @RequestParam(required = false) String place,
+                                         @RequestParam(name = "entity_name", required = false) String entity) {
+        String no = one("select iar_number from inspection_acceptance_reports where id = ?", "Inspection report", iarId);
+        return xlsx(rfi.generate(iarId, entity(entity), blank(place)), "COA_RFI_" + no + ".xlsx", "COA Request for Inspection " + no,
+                "App\\Models\\InspectionAcceptanceReport", iarId);
+    }
+
+    /** {@code list} is assets, items, suppliers, users, ngas-items or available-supplies. */
     @GetMapping("/master-lists/{list}/export")
     @PreAuthorize(REPORTS)
     public ResponseEntity<byte[]> masterList(@PathVariable String list, @RequestParam(required = false) LocalDate from,
@@ -325,6 +352,7 @@ public class TorReportController {
             case "items" -> period(from, to, format, "Item_Master_List", "Supplies/item master list", p -> lists.items(p, e));
             case "suppliers" -> period(from, to, format, "Supplier_Master_List", "Supplier master list", p -> lists.suppliers(p, e));
             case "users" -> period(from, to, format, "User_Master_List", "User master list", p -> lists.users(p, e));
+            case "ngas-items" -> period(null, null, format, "NGAS_Items", "Summary report on NGAS items", p -> extra.ngasItems(e));
             case "available-supplies" -> period(from, to, format, "Available_Supplies", "List of available and commonly-used supplies", p -> lists.availableSupplies(p, e));
             default -> throw ApiException.notFound("Master list");
         };

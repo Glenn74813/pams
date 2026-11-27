@@ -3,6 +3,8 @@ package com.avtech.pams.maintenance;
 import com.avtech.pams.audit.AuditService;
 import com.avtech.pams.auth.CurrentUser;
 import com.avtech.pams.common.ApiException;
+import com.avtech.pams.common.DocumentNumbers;
+import com.avtech.pams.setting.SettingService;
 import com.avtech.pams.common.Inserts;
 import com.avtech.pams.common.PageResponse;
 import com.avtech.pams.common.Times;
@@ -48,14 +50,42 @@ public class MaintenanceController {
     private final JdbcTemplate jdbc;
     private final CurrentUser current;
     private final AuditService audit;
+    private final DocumentNumbers numbers;
+    private final JobOrderForm jobOrder;
+    private final SettingService settings;
 
-    public MaintenanceController(JdbcTemplate jdbc, CurrentUser current, AuditService audit) {
+    public MaintenanceController(JdbcTemplate jdbc, CurrentUser current, AuditService audit, DocumentNumbers numbers, JobOrderForm jobOrder, SettingService settings) {
         this.jdbc = jdbc;
         this.current = current;
         this.audit = audit;
+        this.numbers = numbers;
+        this.jobOrder = jobOrder;
+        this.settings = settings;
     }
 
-    public record MaintenanceView(Long id, Long propertyId, String tagNumber, String itemName, String holder, String location,
+    private String nextJobOrder() {
+        return numbers.yearly("JO", "property_maintenance.job_order_number");
+    }
+
+    /** The Job Order for the work (TOR C 23.3): asset, scope of work, schedule, who does it and its cost; PDF with format=pdf. */
+    @GetMapping("/{id}/job-order/export")
+    @PreAuthorize(READ)
+    public org.springframework.http.ResponseEntity<byte[]> jobOrder(@PathVariable Long id, @RequestParam(name = "entity_name", required = false) String entity) {
+        List<MaintenanceView> v = views(List.of(id));
+        if (v.isEmpty()) throw ApiException.notFound("Maintenance");
+        String name = entity != null && !entity.isBlank() ? entity.trim() : settings.get("agency_name", "");
+        byte[] bytes = jobOrder.generate(id, name);
+        String file = "Job_Order_" + (v.get(0).jobOrderNumber() == null ? id : v.get(0).jobOrderNumber()) + ".xlsx";
+        audit.record("downloaded", "PropertyMaintenance", id, "Downloaded " + com.avtech.pams.report.PdfFormAdvice.fileName(file), null,
+                Map.of("file", com.avtech.pams.report.PdfFormAdvice.fileName(file)));
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, org.springframework.http.ContentDisposition.attachment()
+                        .filename(file, java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .body(bytes);
+    }
+
+    public record MaintenanceView(Long id, String jobOrderNumber, Long propertyId, String tagNumber, String itemName, String holder, String location,
                                   String maintenanceType, String description, LocalDate scheduledDate, Integer intervalMonths,
                                   String status, boolean overdue, LocalDate completedDate, String performedBy, BigDecimal cost,
                                   String remarks, String createdBy, String completedBy) {
@@ -98,8 +128,9 @@ public class MaintenanceController {
             args.add(propertyId);
         }
         if (search != null && !search.isBlank()) {
-            where.append(" and (lower(p.tag_number) like ? or lower(i.name) like ? or lower(m.description) like ?)");
+            where.append(" and (lower(p.tag_number) like ? or lower(i.name) like ? or lower(m.description) like ? or lower(coalesce(m.job_order_number, '')) like ?)");
             String like = "%" + search.trim().toLowerCase() + "%";
+            args.add(like);
             args.add(like);
             args.add(like);
             args.add(like);
@@ -141,8 +172,8 @@ public class MaintenanceController {
         validate(in);
         Timestamp now = Timestamp.valueOf(Times.now());
         Long id = Inserts.insert(jdbc, """
-                insert into property_maintenance (property_id, maintenance_type, description, scheduled_date, interval_months, status, remarks, created_by, created_at, updated_at)
-                values (?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)""", in.propertyId(), in.maintenanceType(), in.description().trim(),
+                insert into property_maintenance (job_order_number, property_id, maintenance_type, description, scheduled_date, interval_months, status, remarks, created_by, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)""", nextJobOrder(), in.propertyId(), in.maintenanceType(), in.description().trim(),
                 Date.valueOf(in.scheduledDate()), in.intervalMonths(), blank(in.remarks()), current.user().getId(), now, now);
         audit.record("created", "PropertyMaintenance", id, "Scheduled " + in.maintenanceType() + " maintenance of asset " + p.get("tag_number")
                 + " on " + in.scheduledDate(), null, Map.of("scheduled_date", in.scheduledDate().toString()));
@@ -182,8 +213,8 @@ public class MaintenanceController {
         if (m.intervalMonths() != null) {
             LocalDate nextDate = done.plusMonths(m.intervalMonths());
             next = Inserts.insert(jdbc, """
-                    insert into property_maintenance (property_id, maintenance_type, description, scheduled_date, interval_months, status, created_by, created_at, updated_at)
-                    values (?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)""", m.propertyId(), m.maintenanceType(), m.description(), Date.valueOf(nextDate),
+                    insert into property_maintenance (job_order_number, property_id, maintenance_type, description, scheduled_date, interval_months, status, created_by, created_at, updated_at)
+                    values (?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)""", nextJobOrder(), m.propertyId(), m.maintenanceType(), m.description(), Date.valueOf(nextDate),
                     m.intervalMonths(), current.user().getId(), now, now);
         }
         Map<String, Object> after = new LinkedHashMap<>();
@@ -257,7 +288,7 @@ public class MaintenanceController {
             Date completed = rs.getDate("completed_date");
             int interval = rs.getInt("interval_months");
             boolean noInterval = rs.wasNull();
-            byId.put(rs.getLong("id"), new MaintenanceView(rs.getLong("id"), rs.getLong("property_id"), rs.getString("tag_number"), rs.getString("item_name"),
+            byId.put(rs.getLong("id"), new MaintenanceView(rs.getLong("id"), rs.getString("job_order_number"), rs.getLong("property_id"), rs.getString("tag_number"), rs.getString("item_name"),
                     rs.getString("holder"), rs.getString("location"), rs.getString("maintenance_type"), rs.getString("description"), scheduled,
                     noInterval ? null : interval, status, "scheduled".equals(status) && scheduled.isBefore(today),
                     completed == null ? null : completed.toLocalDate(), rs.getString("performed_by"), rs.getBigDecimal("cost"),

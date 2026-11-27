@@ -63,7 +63,25 @@ public class CategoryController {
 
     public record CategoryRequest(
             @NotBlank(message = "Enter the category name.") @Size(max = 255, message = "The name may not exceed 255 characters.") String name,
-            Long parentId) {
+            Long parentId,
+            /** Omitted keeps the current account; an empty string clears it. */
+            String accountCode, String accountTitle) {
+    }
+
+    /** UACS object codes are 8 digits (e.g. 10404010); dashes and spaces are allowed for readability. */
+    private static void account(Category c, CategoryRequest body) {
+        if (body.accountCode() != null) {
+            String code = body.accountCode().trim();
+            if (!code.isEmpty() && !code.matches("[0-9][0-9 -]{2,18}[0-9]")) {
+                throw ApiException.validation("account_code", "Enter the account code in digits, e.g. 10404010.");
+            }
+            c.setAccountCode(code.isEmpty() ? null : code);
+        }
+        if (body.accountTitle() != null) {
+            String title = body.accountTitle().trim();
+            if (title.length() > 255) throw ApiException.validation("account_title", "The account title may not exceed 255 characters.");
+            c.setAccountTitle(title.isEmpty() ? null : title);
+        }
     }
 
     @PostMapping
@@ -80,6 +98,7 @@ public class CategoryController {
         Category c = new Category();
         c.setName(name);
         c.setParentId(body.parentId());
+        account(c, body);
         categories.save(c);
         if (parent != null) parent.setLeaf(false);
         audit.record("created", AuditService.CATEGORY, c.getId(), "Created Category " + name, null,
@@ -104,6 +123,7 @@ public class CategoryController {
         Long oldParent = c.getParentId();
         c.setName(name);
         c.setParentId(body.parentId());
+        account(c, body);
         categories.flush();
         refreshLeaf(oldParent);
         refreshLeaf(body.parentId());
@@ -159,6 +179,6 @@ public class CategoryController {
     }
 
     private static CategoryView view(Category c, Map<Long, Long> counts) {
-        return new CategoryView(c.getId(), c.getName(), c.getParentId(), c.isLeaf(), counts.getOrDefault(c.getId(), 0L));
+        return new CategoryView(c.getId(), c.getName(), c.getParentId(), c.isLeaf(), counts.getOrDefault(c.getId(), 0L), c.getAccountCode(), c.getAccountTitle());
     }
 }

@@ -39,7 +39,7 @@ public class IarForm {
 
     public byte[] generate(long iarId, String entityName, String fundCluster) {
         List<Map<String, Object>> found = jdbc.queryForList("""
-                select r.iar_number, r.inspection_date, r.delivery_date, r.status, r.acceptance_status, r.accepted_at,
+                select r.iar_number, r.inspection_date, r.delivery_date, r.status, r.acceptance_status, r.accepted_at, r.invoice_number, r.invoice_date,
                        acc.name as accepter_name, po.id as po_id, po.po_number, po.order_date, s.name as supplier_name,
                        d.name as department_name
                 from inspection_acceptance_reports r
@@ -110,8 +110,8 @@ public class IarForm {
         Object[][] formRows = {
                 {8, " Supplier : " + supplierName, "IAR No. : " + iarNumber, 17.4},
                 {9, " PO No./Date : " + poNumber + " / " + poDate, "Date : " + inspDate, 17.4},
-                {10, " Requisitioning Office/Dept. : " + deptName, "Invoice No. : " + "_".repeat(12), 17.25},
-                {11, " Responsibility Center Code : " + "_".repeat(31), "Date : " + "_".repeat(17), 17.25},
+                {10, " Requisitioning Office/Dept. : " + deptName, "Invoice No. : " + (iar.get("invoice_number") != null ? (String) iar.get("invoice_number") : "_".repeat(12)), 17.25},
+                {11, " Responsibility Center Code : " + "_".repeat(31), "Date : " + (iar.get("invoice_date") != null ? mdy(iar.get("invoice_date")) : "_".repeat(17)), 17.25},
         };
         for (Object[] data : formRows) {
             int row = (Integer) data[0];

@@ -25,6 +25,18 @@ public class Category extends Timestamped {
     @Column(name = "is_leaf", nullable = false)
     private boolean leaf = true;
 
+    /** Revised Chart of Accounts (UACS object code) the category's items are booked to, e.g. 10404010 Office Supplies Inventory. */
+    @Column(name = "account_code")
+    private String accountCode;
+
+    @Column(name = "account_title")
+    private String accountTitle;
+
+    public String getAccountCode() { return accountCode; }
+    public void setAccountCode(String accountCode) { this.accountCode = accountCode; }
+    public String getAccountTitle() { return accountTitle; }
+    public void setAccountTitle(String accountTitle) { this.accountTitle = accountTitle; }
+
     public Long getId() {
         return id;
     }

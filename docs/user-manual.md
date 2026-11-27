@@ -87,6 +87,7 @@ To turn it off, enter your password and click **Turn off**. If you lose your pho
 - At least one uppercase letter, one lowercase letter, one number and one special character.
 - Not a commonly used password (for example "p@ssw0rd" or "admin@123").
 - Must not contain the name part of your email address.
+- Not your current password or one of your recent ones (the last 5 by default; Settings → System sets how many).
 
 Change your password under **Settings → My account → Change password**.
 
@@ -446,7 +447,7 @@ A purchase request (PR) is the formal request to buy. Once all four signatories 
 ### Raise a purchase request
 
 1. Click **+ New Purchase Request**.
-2. Check the **Requesting office** (only users with edit_procurement or view_procurement can change it). Pick the **Annual Procurement Plan**, or "Not in the APP". Set **Priority** and type the **Purpose**. **Remarks** are optional.
+2. Check the **Requesting office** (only users with edit_procurement or view_procurement can change it). Pick the **Annual Procurement Plan**, or "Not in the APP". Set **Priority**, the **PR type** (goods, general support services, infrastructure or consulting services) and type the **Purpose**. **Remarks** are optional. Leave PR type on "Follow the lines' procurement category" to let the lines decide; a type you choose must match every line's category.
 3. Add lines. Under **Add from APP-…**, click a line to bring it in with its remaining quantity and unit cost (only your office's lines that still have a balance are shown). Use **+ Line not in the APP** for anything else.
 4. Click **Save draft**. The PR gets a number like PR-202610-00001 (year and month of creation).
 5. Open it and click **Submit for approval**.
@@ -918,6 +919,7 @@ The security must be valid until the end date. Framework Agreements do not need 
 - **Delivery & liquidated damages**: shows the deadline, delivered value and LDs (days late × 0.1% × undelivered value, capped at 10%; at the cap the contract may be terminated). Click **Record assessment** to record them.
 - **Call-offs** (Framework Agreements): **+ Call-off** with a title and amount within the agreement, then Issue and Complete (or Cancel). Numbered CO-YYYY-NNNN.
 - The term and price can only change through an amendment. Scope, conditions and remarks can still be edited.
+- **Payment schedule** (on the contract or PO): tranches are approved for payment only up to the value of deliveries inspected and accepted. **Pay** records the check, ADA or LDDAP-ADA number and deductions, and the supplier's **official receipt no.** and date if already in hand. When the OR arrives later, click **Record OR** on the paid tranche. The ORS and DV print from each tranche.
 
 ### Statuses and what moves them
 
@@ -1068,11 +1070,13 @@ Two tabs: **Expected deliveries** (confirmed or partly delivered POs) and **Insp
 ### Record and inspect a delivery
 
 1. On **Expected deliveries** (or in the PO), click **Record delivery**.
-2. Enter **Delivered on** (not before the PO date, not in the future) and **Inspected on** (between delivery and today), plus **Observations**.
+2. Enter **Delivered on** (not before the PO date, not in the future) and **Inspected on** (between delivery and today), plus **Observations**, and the supplier's **Invoice no.** and **Invoice date** if an invoice came with the delivery. The invoice prints on the IAR.
 3. For each line enter **Accepted** and **Rejected**. They must add up to what was received. If anything is rejected, fill in **Why rejected?**.
 4. Click **Save inspection**. Users with accept_delivery are notified.
 
 Accepted quantities cannot be more than what is still outstanding on the PO.
+
+To ask the COA Audit Team to inspect a delivery, open the IAR and click **COA request for inspection** (Excel or PDF). It lists the PO, supplier, invoice, delivery date and items, with a block for COA's acknowledgment. Reports → Ledgers, Registers & Master Lists also has it, with a field for the place of delivery.
 
 ### Accept into stock
 
@@ -1148,7 +1152,7 @@ Click the item name, then the **Stock card** tab: Date, Reference, Receipt, Issu
 
 ### Categories
 
-Categories have one level of sub-categories. **+ Sub-category** appears only while the parent has no items. Move or delete sub-categories and items before deleting a category.
+Categories have one level of sub-categories. Give each category its **Account code** and **Account title** from the Revised Chart of Accounts (for example 10404010 Office Supplies Inventory); the Summary Report on NGAS Items groups by them. **+ Sub-category** appears only while the parent has no items. Move or delete sub-categories and items before deleting a category.
 
 ### Statuses and what moves them
 
@@ -1644,6 +1648,14 @@ After each movement the printable slip opens. Holders are notified of transfers 
 - **Retire** (available or under repair, no holder, not on a gate pass) → Retired. **Reinstate** → Available.
 - Disposed is set only by completing a disposal in the Disposal module.
 
+### Void a PAR or ICS issued in error
+
+1. Open one of the assets on the document and click **⊘ Void PAR** (or **Void ICS**). It appears for assets in use, to users with assign_properties or transfer_properties.
+2. Give the reason and confirm. Every asset on the document goes back to the property office as Available, ready to be issued again under a new number.
+3. The voided number is never reused. The **Voided PAR / ICS** tab lists every voided document with its assets, holder, amount and reason, and the asset's history shows the void.
+
+Only a PAR or ICS that opened its assets' current accountability (a registration or re-issue) can be voided, and only while all its assets are in use, on site and not on a disposal request. A transfer made in error is undone by transferring the asset back.
+
 ### Edit details
 
 **✎ Edit details** changes tag no., serial no., condition, brand/model, warranty months, useful life and specifications. Once depreciation has been posted, useful life and residual value are fixed. Disposed assets cannot be edited.
@@ -1728,7 +1740,7 @@ Keeps assets in service by tracking each job against a due date. A schedule can 
 ### Schedule maintenance
 
 1. Click **+ Schedule maintenance** (or open the asset → **Maintenance** tab → **+ Schedule maintenance**).
-2. Choose the asset, the **Type** (preventive, corrective / repair, inspection or calibration), the **Due on** date and the **Work to do**.
+2. Choose the asset, the **Type** (preventive, corrective / repair, inspection or calibration), the **Due on** date and the **Work to do**. Each job gets a **Job Order No.** (JO-2026-0001 and so on).
 3. For recurring work, fill in **Repeat every (months)**, e.g. 3 for quarterly aircon cleaning.
 4. Click **Schedule**.
 
@@ -1751,7 +1763,8 @@ Keeps assets in service by tracking each job against a due date. A schedule can 
 
 ### Forms and documents produced
 
-Repair history on the PPE Ledger Card (Appendix 70).
+- **Job Order**: click **Job order** on the row for Excel or PDF, with the asset, holder, scope of work, schedule, work done, cost and signatures.
+- Repair history on the PPE Ledger Card (Appendix 70).
 
 ### Tips
 
@@ -2156,6 +2169,13 @@ The rest of the forms and lists in the IMS Terms of Reference, beside the COA fo
 | IAR, RIS and PO registers | Monitoring registers for any date range; the PO register is the Summary of Purchase Orders |
 | PAR, ICS, Property Card, Stock Card, physical count, IIRUP, WMR, RLSDDP, RTA and gate pass lists | What each covered in a month, a year or any dates |
 | Reordering Point | Items at or below their reorder point, with what was issued in the period and what to order |
+| COA Request for Inspection (COA-RFI) | Per delivery (IAR), with the place of delivery |
+| PR Monthly Monitoring | PRs month by month: office, type, amount, status, days in process and what they led to; by office |
+| Summary of Disregarded PRs | PRs returned and not resubmitted, or never submitted, idle for the days you give |
+| Summary of Receipts and Issuances | For one category (IT supplies, common supplies…): beginning, received, issued and ending quantity and value per item |
+| Monthly Issuances Report | For one category: RIS lines month by month, with office and amount |
+| Summary Report on NGAS Items | Supplies on hand and property in service by account code, as at today |
+| Voided PAR and ICS | Documents voided in the period, with assets and reason |
 | Master lists | Assets, items, suppliers, users, and available common-use supplies |
 
 ### PDF copies of the COA forms
@@ -2287,6 +2307,8 @@ Assign a user to each slot: Inventory Committee Chair, Supply Officer, Property 
 - **COA capitalization threshold (₱)**, default 50,000: unit cost at or above this is PPE; below it, semi-expendable. It drives item classification and whether a PAR or an ICS is issued.
 - **Sign out after inactivity (minutes)**: 5 to 480, or 0 for off; default 30.
 - **Minimum password length**: 8 to 64; default 8.
+- **Password expiry (days)**: 0 for off.
+- **Password history**: how many passwords, the current one included, a new password may not repeat; 0 to 24, default 5, 0 for off. Applies to changes and to admin resets.
 
 > **Caution:** Changing the capitalisation threshold affects new stock and classification checks from then on. Agree the value with Accounting first.
 

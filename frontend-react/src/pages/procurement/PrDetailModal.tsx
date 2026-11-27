@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { inventoryApi, prApi } from '../../api/endpoints'
-import type { PurchaseRequest } from '../../api/types'
+import { PR_TYPE_LABELS, type PurchaseRequest } from '../../api/types'
 import { ConfirmDialog, Modal } from '../../components/Modal'
 import { formatDate, formatPeso, formatQty } from '../../lib/format'
 import { Badge } from '../assets/pickers'
@@ -75,6 +75,8 @@ function Details({ p, onPrint, onEdit, onChanged }: { p: PurchaseRequest; onPrin
         <dd>
           <Badge map={PR_STATUS} value={p.status} /> {p.status !== 'draft' && <span className="muted">{p.stage_label}</span>} <Badge map={PRIORITY} value={p.priority} />
         </dd>
+        <dt>PR type</dt>
+        <dd>{PR_TYPE_LABELS[p.pr_type] ?? p.pr_type}</dd>
         <dt>Requested by</dt>
         <dd>
           {p.requester.name} · {p.department.name} · {formatDate(p.request_date)}

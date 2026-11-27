@@ -73,6 +73,12 @@ public class InspectionReport extends Timestamped {
     private String observations;
     private String remarks;
 
+    @Column(name = "invoice_number")
+    private String invoiceNumber;
+
+    @Column(name = "invoice_date")
+    private LocalDate invoiceDate;
+
     @Column(name = "acceptance_status", nullable = false)
     private String acceptanceStatus = PENDING;
 
@@ -132,5 +138,9 @@ public class InspectionReport extends Timestamped {
     public void setAcceptedBy(Long acceptedBy) { this.acceptedBy = acceptedBy; }
     public LocalDateTime getAcceptedAt() { return acceptedAt; }
     public void setAcceptedAt(LocalDateTime acceptedAt) { this.acceptedAt = acceptedAt; }
+    public String getInvoiceNumber() { return invoiceNumber; }
+    public void setInvoiceNumber(String invoiceNumber) { this.invoiceNumber = invoiceNumber; }
+    public LocalDate getInvoiceDate() { return invoiceDate; }
+    public void setInvoiceDate(LocalDate invoiceDate) { this.invoiceDate = invoiceDate; }
     public List<IarItem> getItems() { return items; }
 }

@@ -173,6 +173,46 @@ public class PropertyController {
         return Map.of("message", "Issued under " + t.getReferenceNumber() + ".", "transfer", transferViews(List.of(t)).get(0), "property", show(id));
     }
 
+    @PostMapping("/properties/void-document")
+    @PreAuthorize("@perm.any('assign_properties', 'transfer_properties')")
+    public Map<String, Object> voidDocument(@RequestBody PropertyService.VoidInput in) {
+        PropertyService.Voided v = service.voidDocument(in);
+        return Map.of("message", v.documentType() + " " + v.documentNumber() + " voided; " + v.assets() + " asset(s) are back with the property office.",
+                "document_number", v.documentNumber(), "document_type", v.documentType(), "assets", v.assets());
+    }
+
+    public record VoidView(Long id, String documentNumber, String documentType, LocalDate issuedDate, Long holderId, String holderName, int assetCount,
+                           BigDecimal totalAmount, String assets, String reason, String voidedBy, java.time.OffsetDateTime voidedAt) {
+    }
+
+    /** Voided PARs and ICSs (TOR C 16.4, 17.4), newest first. */
+    @GetMapping("/properties/voided-documents")
+    @PreAuthorize("@perm.any('view_properties', 'assign_properties', 'transfer_properties', 'view_reports', 'generate_reports')")
+    @Transactional(readOnly = true)
+    public List<VoidView> voided(@RequestParam(name = "document_type", required = false) String type, @RequestParam(required = false) String search) {
+        List<Object> args = new java.util.ArrayList<>();
+        StringBuilder where = new StringBuilder(" where 1 = 1");
+        if (type != null && !type.isBlank()) {
+            where.append(" and v.document_type = ?");
+            args.add(type.trim().toUpperCase());
+        }
+        if (search != null && !search.isBlank()) {
+            where.append(" and (lower(v.document_number) like ? or lower(coalesce(v.holder_name, '')) like ? or lower(coalesce(v.assets, '')) like ?)");
+            String q = "%" + search.trim().toLowerCase() + "%";
+            args.add(q);
+            args.add(q);
+            args.add(q);
+        }
+        return jdbc.query("""
+                select v.id, v.document_number, v.document_type, v.issued_date, v.holder_id, v.holder_name, v.asset_count, v.total_amount, v.assets,
+                       v.reason, u.name as voided_by, v.voided_at
+                from accountability_voids v left join users u on u.id = v.voided_by""" + where + " order by v.voided_at desc, v.id desc", (rs, i) -> new VoidView(
+                rs.getLong("id"), rs.getString("document_number"), rs.getString("document_type"),
+                rs.getDate("issued_date") == null ? null : rs.getDate("issued_date").toLocalDate(), rs.getObject("holder_id", Long.class), rs.getString("holder_name"),
+                rs.getInt("asset_count"), rs.getBigDecimal("total_amount"), rs.getString("assets"), rs.getString("reason"), rs.getString("voided_by"),
+                Times.toOffset(rs.getTimestamp("voided_at").toLocalDateTime())), args.toArray());
+    }
+
     @PostMapping("/properties/{id}/status")
     @PreAuthorize("@perm.any('edit_properties')")
     public PropertyView status(@PathVariable Long id, @RequestBody PropertyService.StatusInput in) {

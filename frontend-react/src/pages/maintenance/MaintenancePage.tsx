@@ -13,6 +13,7 @@ import { CompleteForm, MaintenanceForm, MAINTENANCE_STATUS, MAINTENANCE_TYPE } f
 import '../inventory/inventory.css'
 import '../assets/assets.css'
 import { SearchSelect } from '../../components/SearchSelect'
+import { ExcelButton } from '../../components/ExcelButton'
 
 /** Asset maintenance (TOR 1.4.5): what is due, overdue and done, and what it cost. */
 export function MaintenancePage() {
@@ -92,6 +93,7 @@ export function MaintenancePage() {
         <table className="table">
           <thead>
             <tr>
+              <th>Job order</th>
               <th>Due</th>
               <th>Asset</th>
               <th>Type</th>
@@ -105,6 +107,12 @@ export function MaintenancePage() {
           <tbody>
             {list.data?.data.map((m) => (
               <tr key={m.id}>
+                <td>
+                  <span className="mono">{m.job_order_number ?? '—'}</span>
+                  <div className="workflow-actions" style={{ marginTop: '0.25rem' }}>
+                    <ExcelButton path={`/maintenance/${m.id}/job-order/export`} name={`Job_Order_${m.job_order_number ?? m.id}.xlsx`} label="Job order" />
+                  </div>
+                </td>
                 <td>{formatDate(m.scheduled_date)}</td>
                 <td>
                   <span className="mono">{m.tag_number}</span> {m.item_name}
@@ -143,7 +151,7 @@ export function MaintenancePage() {
             ))}
             {list.data && list.data.data.length === 0 && (
               <tr>
-                <td colSpan={manage ? 8 : 7} className="empty">
+                <td colSpan={manage ? 9 : 8} className="empty">
                   Nothing here.
                 </td>
               </tr>

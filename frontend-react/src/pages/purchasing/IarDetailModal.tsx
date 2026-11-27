@@ -72,6 +72,15 @@ export function IarDetailModal({ iarId, onClose, onEdit, onChanged }: Props) {
                 </dd>
               </>
             )}
+            {r.invoice_number && (
+              <>
+                <dt>Supplier's invoice</dt>
+                <dd>
+                  {r.invoice_number}
+                  {r.invoice_date && <> · {formatDate(r.invoice_date)}</>}
+                </dd>
+              </>
+            )}
             {r.observations && (
               <>
                 <dt>Observations</dt>
@@ -143,6 +152,7 @@ export function IarDetailModal({ iarId, onClose, onEdit, onChanged }: Props) {
                 🖨 IAR
               </button>
               <ExcelButton path={`/receiving/inspection-reports/${r.id}/export`} name={`IAR_${r.iar_number}.xlsx`} label="IAR (Excel)" />
+              <ExcelButton path={`/reports/coa-rfi/${r.id}/export`} name={`COA_RFI_${r.iar_number}.xlsx`} label="COA request for inspection" />
               {r.can_delete && (
                 <button className="btn btn-danger" onClick={() => setMode('delete')}>
                   Delete

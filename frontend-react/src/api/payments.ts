@@ -41,9 +41,12 @@ export interface Tranche {
   approved_by: PayRef | null
   approved_at: string | null
   paid_by: PayRef | null
+  or_number: string | null
+  or_date: string | null
   can_edit: boolean
   can_approve: boolean
   can_pay: boolean
+  can_record_receipt: boolean
 }
 
 export interface PaymentSchedule {
@@ -102,6 +105,9 @@ export interface PayInput {
   ld_deducted?: number
   withholding_tax?: number
   remarks?: string | null
+  /** The supplier's official receipt, when already in hand. */
+  or_number?: string | null
+  or_date?: string | null
 }
 
 /** Same shape as the Monitoring page's entries (kind "payment_due"). */
@@ -210,6 +216,7 @@ export const paymentsApi = {
   removeTranche: (id: number) => api<PaymentSchedule>('DELETE', `${P}/tranches/${id}`),
   forPayment: (id: number, input: ForPaymentInput = {}) => api<PaymentSchedule>('POST', `${P}/tranches/${id}/for-payment`, input),
   pay: (id: number, input: PayInput) => api<PaymentSchedule>('POST', `${P}/tranches/${id}/pay`, input),
+  recordReceipt: (id: number, input: { or_number: string; or_date?: string | null }) => api<PaymentSchedule>('PUT', `${P}/tranches/${id}/receipt`, input),
   orsPath: (id: number) => `${P}/tranches/${id}/ors`,
   dvPath: (id: number) => `${P}/tranches/${id}/dv`,
   downloadOrs: (id: number) => download(`${P}/tranches/${id}/ors`, {}, 'ORS.xlsx'),
