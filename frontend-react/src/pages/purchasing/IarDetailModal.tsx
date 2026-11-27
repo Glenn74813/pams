@@ -11,6 +11,8 @@ import { IarSlip } from './IarSlip'
 import { ACCEPTANCE, IAR_STATUS } from './labels'
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import { ExcelButton } from '../../components/ExcelButton'
+import { SearchSelect } from '../../components/SearchSelect'
+import { LocationSelect } from '../../components/LocationSelect'
 
 interface Props {
   iarId: number
@@ -257,7 +259,7 @@ function AcceptForm({ r, onCancel, onDone, onError }: { r: InspectionReport; onC
               </div>
               <div className="field span-2">
                 <label htmlFor={`ac-loc-${l.id}`}>Location</label>
-                <input id={`ac-loc-${l.id}`} value={p.location} onChange={(e) => set(l.id, { location: e.target.value })} placeholder="Warehouse / shelf" />
+                <LocationSelect id={`ac-loc-${l.id}`} value={p.location} onChange={(v) => set(l.id, { location: v })} />
               </div>
             </div>
           </div>
@@ -313,22 +315,22 @@ function NewItemForm({ line, onCancel, onCreated, onError }: { line: IarLine; on
         </div>
         <div className="field">
           <label htmlFor="ni-cls">Class *</label>
-          <select id="ni-cls" value={cls} onChange={(e) => setCls(e.target.value as Classification)}>
+          <SearchSelect id="ni-cls" value={cls} onChange={(e) => setCls(e.target.value as Classification)}>
             <option value="consumable">Consumable</option>
             <option value="semi_expendable">Semi-expendable</option>
             <option value="ppe">PPE</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field span-2">
           <label htmlFor="ni-cat">Category *</label>
-          <select id="ni-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <SearchSelect id="ni-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Choose</option>
             {cats.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
       <div className="modal-footer">

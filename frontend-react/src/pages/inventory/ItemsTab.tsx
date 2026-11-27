@@ -15,6 +15,7 @@ import { ItemDetailModal } from './ItemDetailModal'
 import { ItemFormModal } from './ItemFormModal'
 import { CLASSIFICATIONS } from './model'
 import { QrLabelSheet } from '../../components/QrLabelSheet'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function ItemsTab() {
   const { can } = useAuth()
@@ -97,7 +98,7 @@ export function ItemsTab() {
 
       <div className="toolbar">
         <input type="search" placeholder="Search by code or name" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search items" />
-        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
+        <SearchSelect value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
           <option value="">All categories</option>
           {parents.map((p) => [
             <option key={p.id} value={p.id}>
@@ -111,21 +112,21 @@ export function ItemsTab() {
                 </option>
               )),
           ])}
-        </select>
-        <select value={classification} onChange={(e) => setClassification(e.target.value)} aria-label="Classification">
+        </SearchSelect>
+        <SearchSelect value={classification} onChange={(e) => setClassification(e.target.value)} aria-label="Classification">
           <option value="">All classifications</option>
           {CLASSIFICATIONS.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
             </option>
           ))}
-        </select>
-        <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Stock level">
+        </SearchSelect>
+        <SearchSelect value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Stock level">
           <option value="">Any stock level</option>
           <option value="attention">Needs reorder</option>
           <option value="low">At or below reorder point</option>
           <option value="out">Out of stock</option>
-        </select>
+        </SearchSelect>
         <button className="btn btn-outline" disabled={!items.data?.data.length} onClick={() => setLabels(items.data!.data.map((i) => i.id))}>
           ▦ QR labels for this page
         </button>

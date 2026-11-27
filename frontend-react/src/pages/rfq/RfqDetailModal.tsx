@@ -10,6 +10,7 @@ import { AbstractSlip } from './AbstractSlip'
 import { RFQ_STATUS } from './labels'
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import { DocumentDownloads } from '../../components/DocumentDownloads'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   rfqId: number
@@ -399,7 +400,7 @@ function QuoteForm({ r, onCancel, onSaved }: { r: Rfq; onCancel: () => void; onS
       <div className="form-grid three">
         <div className="field">
           <label htmlFor="qt-sup">Supplier *</label>
-          <select id="qt-sup" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          <SearchSelect id="qt-sup" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
             <option value="">Choose</option>
             {suppliers.data?.data.filter((s) => !quoted.has(s.id)).map((s) => (
               <option key={s.id} value={s.id}>
@@ -407,7 +408,7 @@ function QuoteForm({ r, onCancel, onSaved }: { r: Rfq; onCancel: () => void; onS
               </option>
             ))}
             <option value="new">+ New supplier…</option>
-          </select>
+          </SearchSelect>
         </div>
         {supplierId === 'new' && (
           <div className="field">
@@ -497,7 +498,7 @@ function AwardForm({ r, onCancel, onSaved }: { r: Rfq; onCancel: () => void; onS
       <div className="form-grid">
         <div className="field">
           <label htmlFor="aw-q">Award to *</label>
-          <select id="aw-q" value={chosen} onChange={(e) => setPick(e.target.value)}>
+          <SearchSelect id="aw-q" value={chosen} onChange={(e) => setPick(e.target.value)}>
             <option value="">Choose</option>
             {r.quotations?.filter((x) => x.is_responsive && !x.over_abc).map((x) => (
               <option key={x.id} value={x.id} disabled={!x.supplier_eligible}>
@@ -506,18 +507,18 @@ function AwardForm({ r, onCancel, onSaved }: { r: Rfq; onCancel: () => void; onS
                 {x.supplier_eligible ? '' : ' — not eligible (documents or sanctions)'}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="aw-r">BAC resolution *</label>
-          <select id="aw-r" value={resolution} onChange={(e) => setResolution(e.target.value)}>
+          <SearchSelect id="aw-r" value={resolution} onChange={(e) => setResolution(e.target.value)}>
             <option value="">{usable.length ? 'Choose' : 'No approved award resolution for this PR'}</option>
             {usable.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.resolution_number} — {x.title}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field span-2">
           <label htmlFor="aw-rem">Remarks{abs.data?.insufficient_quotations ? ' * (fewer than 3 quotations — justify the award)' : ''}</label>

@@ -10,6 +10,7 @@ import { formatDateTime } from '../../lib/format'
 import { thisYear } from '../procurement/labels'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const MATURITY: Record<string, string> = { Advanced: 'st-ok', Maturing: 'st-partial', Beginning: 'st-pending', Negligible: 'st-bad' }
 
@@ -234,11 +235,11 @@ function SheetBody({ a, manage, onBack }: { a: ApcpiAssessment; manage: boolean;
                       <tr key={k}>
                         <td>{label}</td>
                         <td>
-                          <select value={s.score} disabled={!editable} onChange={(ev) => set(k, { score: Number(ev.target.value) })} aria-label={`Score for ${label}`}>
+                          <SearchSelect value={s.score} disabled={!editable} onChange={(ev) => set(k, { score: Number(ev.target.value) })} aria-label={`Score for ${label}`}>
                             {[0, 1, 2, 3].map((n) => (
                               <option key={n}>{n}</option>
                             ))}
-                          </select>
+                          </SearchSelect>
                         </td>
                         <td className="small">
                           {e ? (

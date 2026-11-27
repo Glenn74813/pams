@@ -16,6 +16,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import './procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const SIGNATORY = ['pr_approve_department', 'pr_approve_budget', 'pr_approve_accounting', 'pr_approve_bac']
 
@@ -68,7 +69,7 @@ export function PurchaseRequestsPage() {
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search PR no. or purpose" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search purchase requests" />
           {view === 'all' && (
-            <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+            <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
               <option value="">All statuses</option>
               <option value="draft">Draft</option>
               <option value="submitted">Submitted</option>
@@ -76,14 +77,14 @@ export function PurchaseRequestsPage() {
               <option value="returned">Returned</option>
               <option value="approved">Approved</option>
               <option value="cancelled">Cancelled</option>
-            </select>
+            </SearchSelect>
           )}
-          <select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Priority">
+          <SearchSelect value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Priority">
             <option value="">Any priority</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
-          </select>
+          </SearchSelect>
         </div>
         {can('create_procurement', 'edit_procurement') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

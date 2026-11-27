@@ -15,6 +15,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function BiddingPage() {
   const { can } = useAuth()
@@ -42,14 +43,14 @@ export function BiddingPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search bidding no. or title" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search biddings" />
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(BIDDING_STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('manage_bidding') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

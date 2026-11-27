@@ -5,6 +5,7 @@ import { biddingApi, type BiddingInput, type EvaluationMethod } from '../../api/
 import type { Bidding } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { formatPeso, formatQty } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   bidding: Bidding | null
@@ -99,23 +100,23 @@ export function BiddingFormModal({ bidding, onClose, onSaved }: Props) {
             {editing ? (
               <div className="readonly">{bidding.purchase_request?.name}</div>
             ) : (
-              <select id="bd-pr" value={prId} onChange={(e) => choosePr(e.target.value)} required>
+              <SearchSelect id="bd-pr" value={prId} onChange={(e) => choosePr(e.target.value)} required>
                 <option value="">{opts.isPending ? 'Loading…' : opts.data?.data.length ? 'Choose' : 'No approved PRs with bidding lines left'}</option>
                 {opts.data?.data.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.pr_number} — {p.department} — {p.purpose}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
           </div>
           <div className="field">
             <label htmlFor="bd-method">Evaluation *</label>
-            <select id="bd-method" value={method} onChange={(e) => setMethod(e.target.value as EvaluationMethod)}>
+            <SearchSelect id="bd-method" value={method} onChange={(e) => setMethod(e.target.value as EvaluationMethod)}>
               <option value="price">Lowest calculated responsive bid</option>
               <option value="mearb">MEARB (price + rated criteria)</option>
               <option value="marb">MARB (highest rated, price within the ABC)</option>
-            </select>
+            </SearchSelect>
           </div>
           <div className="field span-2">
             <label htmlFor="bd-title">Title *</label>

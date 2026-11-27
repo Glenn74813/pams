@@ -6,6 +6,7 @@ import type { Asset } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { today } from '../../lib/format'
 import { AssetPicker } from '../assets/pickers'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export const MAINTENANCE_TYPE: Record<MaintenanceType, string> = {
   preventive: 'Preventive',
@@ -75,13 +76,13 @@ export function MaintenanceForm({ asset, entry, onClose, onSaved }: { asset?: As
         <div className="form-grid">
           <div className="field">
             <label htmlFor="mt-type">Type *</label>
-            <select id="mt-type" value={type} onChange={(e) => setType(e.target.value as MaintenanceType)}>
+            <SearchSelect id="mt-type" value={type} onChange={(e) => setType(e.target.value as MaintenanceType)}>
               {Object.entries(MAINTENANCE_TYPE).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="mt-date">Due on *</label>

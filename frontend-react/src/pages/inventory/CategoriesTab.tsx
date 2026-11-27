@@ -6,6 +6,7 @@ import type { Category } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { ConfirmDialog, Modal } from '../../components/Modal'
 import { useToast } from '../../components/toast-context'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function CategoriesTab() {
   const { can } = useAuth()
@@ -170,7 +171,7 @@ function CategoryFormModal({ category, defaultParent, parents, onClose, onSaved 
         </div>
         <div className="field">
           <label htmlFor="c-parent">Parent category</label>
-          <select id="c-parent" value={parentId} onChange={(e) => setParentId(e.target.value)} disabled={isParentWithKids}>
+          <SearchSelect id="c-parent" value={parentId} onChange={(e) => setParentId(e.target.value)} disabled={isParentWithKids}>
             <option value="">None (top level)</option>
             {parents
               .filter((p) => p.id !== category?.id)
@@ -179,7 +180,7 @@ function CategoryFormModal({ category, defaultParent, parents, onClose, onSaved 
                   {p.name}
                 </option>
               ))}
-          </select>
+          </SearchSelect>
           {isParentWithKids && <span className="hint">This category has sub-categories, so it stays at the top level.</span>}
         </div>
         <div className="modal-footer">

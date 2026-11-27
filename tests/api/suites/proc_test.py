@@ -51,7 +51,7 @@ s,d=call('POST',f'/procurement-planning/ppmps/{P1}/submit',tok=T['pl']); ok('sub
 s,d=call('PUT',f'/procurement-planning/ppmps/{P1}',{'title':'x','items':[line('a',1,1)]},T['pl']); ok('submitted PPMP is locked', s==409, d)
 s,d=call('POST',f'/procurement-planning/ppmps/{P1}/return',{'return_reason':''},T['bo']); ok('return needs a reason', s==422, d)
 s,d=call('POST',f'/procurement-planning/ppmps/{P1}/return',{'return_reason':'Split the laptops by quarter'},T['bo']); ok('return PPMP bumps revision', s==200 and d['status']=='returned' and d['revision']==1, d)
-s,d=call('PUT',f'/procurement-planning/ppmps/{P1}',{'title':'IT PPMP rev 1','items':[line('Laptop',10,50000,code='5060405003'),line('Bond paper',100,250,sched='Q2')]},T['pl']); ok('edit returned PPMP', s==200, d)
+s,d=call('PUT',f'/procurement-planning/ppmps/{P1}',{'title':'IT PPMP rev 1','items':[line('Laptop',12,50000,code='5060405003'),line('Bond paper',100,250,sched='Q2')]},T['pl']); ok('edit returned PPMP', s==200, d)
 call('POST',f'/procurement-planning/ppmps/{P1}/submit',tok=T['pl'])
 s,d=call('POST',f'/procurement-planning/ppmps/{P1}/review',tok=T['bo']); ok('review PPMP', s==200 and d['status']=='under_review' and d['reviewer']['id']==ids['bo'], d)
 s,d=call('POST',f'/procurement-planning/ppmps/{P1}/approve',tok=T['bo']); ok('approve PPMP', s==200 and d['status']=='approved', d)
@@ -73,6 +73,9 @@ s,d=call('GET','/procurement-planning/apps',tok=T['eu']); ok('PR raisers only se
 app=call('GET',f'/procurement-planning/apps/{A1}',tok=T['adm'])[1]
 lap=[i for i in app['items'] if i['general_description']=='Laptop'][0]
 s,d=call('PUT',f'/procurement-planning/apps/{A1}',{'items':[{**lap,'estimated_budget':2500000,'procurement_mode':'Small Value Procurement'}]},T['adm']); ok('ceiling enforced on APP edit', s==422, d)
+s,d=call('PUT',f'/procurement-planning/apps/{A1}',{'items':[{**lap,'quantity':13}]},T['adm']); ok('APP line capped at its PPMP quantity', s==422 and 'PPMP plans only 12' in json.dumps(d), d)
+s,d=call('PUT',f'/procurement-planning/apps/{A1}',{'items':[{**lap,'estimated_budget':600001}]},T['adm']); ok('APP line capped at its PPMP budget', s==422 and 'PPMP budgets only' in json.dumps(d), d)
+ok('APP line shows its PPMP cap', lap['ppmp_quantity']==12 and float(lap['ppmp_budget'])==600000, lap)
 s,d=call('PUT',f'/procurement-planning/apps/{A1}',{'title':'APP FY 2027','items':[{**lap,'quantity':12,'estimated_budget':600000}]},T['adm']); ok('edit APP line', s==200 and d['title']=='APP FY 2027' and float(d['total_budget'])==600000+25000+30000+6000, d.get('total_budget'))
 s,d=call('POST',f'/procurement-planning/apps/{A1}/approve',tok=T['adm']); ok('consolidator cannot approve own APP', s==403, d)
 s,d=call('POST',f'/procurement-planning/apps/{A1}/approve',tok=T['bo']); ok('approve APP', s==200 and d['status']=='approved', d)
@@ -89,7 +92,8 @@ s,d=call('POST','/purchase-requests',pr([{'general_description':'Laptop','quanti
 s,d=call('POST','/purchase-requests',{'purpose':'x','items':[{'general_description':'Laptop','quantity':1,'estimated_unit_cost':1,'app_item_id':lap['id']}]},T['eu']); ok('APP line needs its APP', s==422, d)
 s,d=call('POST','/purchase-requests',pr([{'general_description':'Laptop','quantity':8,'estimated_unit_cost':50000,'app_item_id':lap['id']},{'general_description':'Bond paper','quantity':40,'estimated_unit_cost':250,'app_item_id':paper['id']}],department_id=D2),T['eu'])
 ok('end user raises PR (own dept, fields filled from APP)', s==201 and d['pr_number'].startswith('PR-2026') and d['department']['id']==1 and float(d['total_amount'])==410000 and d['items'][0]['procurement_mode']=='Small Value Procurement' and d['items'][0]['fund_source'].startswith('General'), d); R1=d['id']
-s,d=call('POST','/purchase-requests',pr([{'general_description':'Laptop','quantity':5,'estimated_unit_cost':50000,'app_item_id':lap['id']}]),T['eu2']); ok('drafts count against the APP balance', s==422 and '4 of 12' in json.dumps(d), d)
+s,d=call('POST','/purchase-requests',pr([{'general_description':'Laptop','quantity':5,'estimated_unit_cost':50000,'app_item_id':lap['id']}]),T['eu']); ok('drafts count against the APP balance', s==422 and '4 of 12' in json.dumps(d), d)
+s,d=call('POST','/purchase-requests',pr([{'general_description':'Laptop','quantity':1,'estimated_unit_cost':50000,'app_item_id':lap['id']}]),T['eu2']); ok("a request cannot draw on another office's APP line", s==422 and 'another office' in json.dumps(d), d)
 s,d=call('GET','/purchase-requests',tok=T['eu2']); ok('other end user sees none', d['pagination']['total']==0, d['pagination'])
 s,d=call('GET',f'/purchase-requests/{R1}',tok=T['eu2']); ok('other end user cannot open it', s==403, d)
 s,d=call('PUT',f'/purchase-requests/{R1}',pr([{'general_description':'Laptop','quantity':8,'estimated_unit_cost':50000,'app_item_id':lap['id']},{'general_description':'Bond paper','quantity':40,'estimated_unit_cost':250,'app_item_id':paper['id']}]),T['eu2']); ok('other end user cannot edit it', s==403, d)

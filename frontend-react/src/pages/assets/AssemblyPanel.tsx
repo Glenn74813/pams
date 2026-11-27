@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { useToast } from '../../components/toast-context'
 import { formatPeso } from '../../lib/format'
 import { AssetPicker } from './pickers'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /**
  * Parts of a locally assembled unit (e.g. a Clone PC): each part comes out of a lot of the assembly
@@ -56,6 +57,9 @@ export function AssemblyPanel({ asset }: { asset: Asset }) {
     const lot = a.lots.find((l) => String(l.id) === id)
     setF((x) => ({ ...x, stock_id: id, description: lot ? lot.label : x.description, specifications: lot?.brand ?? x.specifications }))
   }
+  // A part drawn from stock is capped at what is left in its lot.
+  const partLot = a.lots.find((l) => String(l.id) === f.stock_id)
+  const partOver = !!partLot && Number(f.quantity) > partLot.quantity
   return (
     <>
       {a.parent && (
@@ -86,14 +90,14 @@ export function AssemblyPanel({ asset }: { asset: Asset }) {
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="ap-lot">From stock lot</label>
-                  <select id="ap-lot" value={f.stock_id} onChange={(e) => pickLot(e.target.value)}>
+                  <SearchSelect id="ap-lot" value={f.stock_id} onChange={(e) => pickLot(e.target.value)}>
                     <option value="">— not from stock —</option>
                     {a.lots.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.label} · {l.quantity} left @ {formatPeso(l.unit_cost)}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 <div className="field">
                   <label htmlFor="ap-desc">Part *</label>
@@ -109,7 +113,7 @@ export function AssemblyPanel({ asset }: { asset: Asset }) {
                 </div>
                 <div className="field">
                   <label htmlFor="ap-qty">Quantity</label>
-                  <input id="ap-qty" type="number" min={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
+                  <input id="ap-qty" type="number" min={1} max={partLot?.quantity} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
                 </div>
                 <div className="field">
                   <label htmlFor="ap-rem">Remarks</label>
@@ -120,7 +124,7 @@ export function AssemblyPanel({ asset }: { asset: Asset }) {
                 <button className="btn btn-secondary btn-sm" onClick={() => setAdding(false)}>
                   Cancel
                 </button>
-                <button className="btn btn-primary btn-sm" disabled={!f.description.trim() || add.isPending} onClick={() => add.mutate()}>
+                <button className="btn btn-primary btn-sm" disabled={!f.description.trim() || add.isPending || partOver} title={partOver ? `Only ${partLot?.quantity} left in that lot` : undefined} onClick={() => add.mutate()}>
                   Add part
                 </button>
               </div>

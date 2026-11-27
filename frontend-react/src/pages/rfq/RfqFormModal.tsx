@@ -5,6 +5,7 @@ import { rfqApi, supplierApi, type RfqInput } from '../../api/endpoints'
 import type { Rfq } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { formatPeso, formatQty, toLocalInput } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   rfq: Rfq | null
@@ -113,24 +114,24 @@ export function RfqFormModal({ rfq, preset, onClose, onSaved }: Props) {
             {editing ? (
               <div className="readonly">{rfq.purchase_request?.name}</div>
             ) : (
-              <select id="rq-pr" value={prId} onChange={(e) => choosePr(e.target.value)} required>
+              <SearchSelect id="rq-pr" value={prId} onChange={(e) => choosePr(e.target.value)} required>
                 <option value="">{opts.isPending ? 'Loading…' : opts.data?.data.length ? 'Choose' : 'No approved PRs with lines left'}</option>
                 {opts.data?.data.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.pr_number} — {p.department} — {p.purpose}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
           </div>
           <div className="field">
             <label htmlFor="rq-method">Mode *</label>
-            <select id="rq-method" value={method} onChange={(e) => setMethod(e.target.value)} required>
+            <SearchSelect id="rq-method" value={method} onChange={(e) => setMethod(e.target.value)} required>
               <option value="">Choose</option>
               {opts.data?.methods.map((m) => (
                 <option key={m}>{m}</option>
               ))}
-            </select>
+            </SearchSelect>
             {pr && pr.modes.length > 0 && <span className="hint">Planned: {pr.modes.join(', ')}</span>}
           </div>
           <div className="field span-2">
@@ -153,28 +154,28 @@ export function RfqFormModal({ rfq, preset, onClose, onSaved }: Props) {
           {negotiated && (
             <div className="field span-3">
               <label htmlFor="rq-ground">Ground for Negotiated Procurement *</label>
-              <select id="rq-ground" value={ground} onChange={(e) => setGround(e.target.value)} required>
+              <SearchSelect id="rq-ground" value={ground} onChange={(e) => setGround(e.target.value)} required>
                 <option value="">Choose</option>
                 {Object.entries(opts.data?.negotiated_grounds ?? {}).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <span className="hint">Allowed only in these instances; an amount below a ceiling is not a ground.</span>
             </div>
           )}
           {twoFailed && (
             <div className="field span-3">
               <label htmlFor="rq-invited">Suppliers invited to negotiate * (at least 3, including those disqualified earlier)</label>
-              <select id="rq-invited" value="" onChange={(e) => addInvited(e.target.value)}>
+              <SearchSelect id="rq-invited" value="" onChange={(e) => addInvited(e.target.value)}>
                 <option value="">Add a supplier…</option>
                 {suppliers.data?.data.filter((s) => !invited.includes(s.name)).map((s) => (
                   <option key={s.id} value={s.name}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <div className="toolbar" style={{ marginTop: '0.4rem' }}>
                 <input value={otherInvited} onChange={(e) => setOtherInvited(e.target.value)} placeholder="Not on the list? Type the name" aria-label="Other supplier to invite" />
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => { addInvited(otherInvited); setOtherInvited('') }}>
@@ -204,14 +205,14 @@ export function RfqFormModal({ rfq, preset, onClose, onSaved }: Props) {
           )}
           <div className="field">
             <label htmlFor="rq-docstage">Supplier documents are submitted</label>
-            <select id="rq-docstage" value={docStage} onChange={(e) => setDocStage(e.target.value)}>
+            <SearchSelect id="rq-docstage" value={docStage} onChange={(e) => setDocStage(e.target.value)}>
               <option value="">Choose</option>
               {Object.entries(opts.data?.documents_stages ?? {}).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <span className="hint">Needed to issue under Direct Contracting, SVP and most Negotiated grounds (GPPB Circular 06-2026, 4.2).</span>
           </div>
           {twoFailed && (

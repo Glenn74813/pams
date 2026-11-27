@@ -9,6 +9,7 @@ import { BarList } from './dashboard/BarList'
 import { DonutChart, TrendChart } from './dashboard/Charts'
 import { PR_STATUS, fiscalYears, thisYear } from './procurement/labels'
 import './dashboard/dashboard.css'
+import { SearchSelect } from '../components/SearchSelect'
 
 function Kpi({ label, value, tone, to }: { label: string; value: React.ReactNode; tone?: 'warn' | 'bad'; to?: string }) {
   const body = (
@@ -35,11 +36,11 @@ export function DashboardPage() {
         {d?.procurement && (
           <div className="field">
             <label htmlFor="dash-fy">Fiscal year</label>
-            <select id="dash-fy" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+            <SearchSelect id="dash-fy" value={year} onChange={(e) => setYear(Number(e.target.value))}>
               {fiscalYears().map((y) => (
                 <option key={y}>{y}</option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         )}
       </div>

@@ -39,7 +39,7 @@ def resolution(pr_id):
 # RFQ award with NOA/NTP, PO confirmed
 pr=approved_pr([{'general_description':'Toner','unit':'pc','quantity':10,'estimated_unit_cost':4000,'procurement_mode':'Small Value Procurement'},
                 {'general_description':'Ink','unit':'bottle','quantity':20,'estimated_unit_cost':500,'procurement_mode':'Small Value Procurement'}])
-rfq=must(*call('POST','/rfq',{'title':'Toner and ink','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':pr['id'],'deadline':'2026-12-01T10:00:00','delivery_lead_days':7,
+rfq=must(*call('POST','/rfq',{'title':'Toner and ink','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':pr['id'],'deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00','delivery_lead_days':7,
    'items':[{'purchase_request_item_id':i['id']} for i in pr['items']]},SA),201)
 must(*call('POST',f"/rfq/{rfq['id']}/issue",tok=SA)); TI,II=[i['id'] for i in rfq['items']]
 for n,a,b in [('ZZ Alpha',3500,450),('ZZ Beta',3800,480),('ZZ Gamma',3900,490)]:
@@ -115,7 +115,7 @@ s,d=call('POST',f'/contracts/{C}/terminate',{'remarks':'x'},T['adm']); ok('compl
 # ── framework agreement
 pr2=approved_pr([{'general_description':'Printing services','unit':'lot','quantity':1,'estimated_unit_cost':500000,'procurement_mode':'Competitive Bidding'}])
 b=must(*call('POST','/bidding',{'title':'Printing framework','purchase_request_id':pr2['id'],'items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},SA),201)
-must(*call('POST',f"/bidding/{b['id']}/invitation",{'submission_deadline':'2026-12-01T10:00:00'},SA))
+must(*call('POST',f"/bidding/{b['id']}/invitation",{'submission_deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00'},SA))
 sql(f"update biddings set submission_deadline = now() - interval '1 hour', bid_opening_date = now() - interval '1 hour' where id = {b['id']}")
 must(*call('POST',f"/bidding/{b['id']}/open-bids",tok=SA))
 d=must(*call('POST',f"/bidding/{b['id']}/bidders",{'supplier_name':'ZZ Print','bid_security_form':'bid_securing_declaration','bid_security_posted':True},SA),201)

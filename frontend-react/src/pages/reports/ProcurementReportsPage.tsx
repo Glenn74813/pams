@@ -9,6 +9,7 @@ import { AgencyProcurementReport, AppCseReport, AppGppbReport, CoaTransmittalRep
 import { PreviewTable } from './shared'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'app' | 'pmr' | 'pmr_gppb' | 'bac' | 'award' | 'f_ppmp' | 'f_app' | 'f_cse' | 'f_apr' | 'f_coa'
 const TABS: [Tab, string][] = [
@@ -62,13 +63,13 @@ export function ProcurementReportsPage() {
         </div>
         {!isForm && (
           <>
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Fiscal year">
+            <SearchSelect value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Fiscal year">
               {fiscalYears().map((y) => (
                 <option key={y} value={y}>
                   FY {y}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <button className="btn btn-primary" disabled={exporting} onClick={() => void exportIt()}>
               {exporting ? 'Exporting…' : '⬇ Export Excel'}
             </button>

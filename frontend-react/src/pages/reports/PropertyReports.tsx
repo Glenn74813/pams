@@ -8,6 +8,7 @@ import { formatDate, formatPeso, today } from '../../lib/format'
 import { AssetPicker } from '../assets/pickers'
 import { ExcelButton } from '../../components/ExcelButton'
 import { ExportButton, PreviewTable } from './shared'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function PropertyCardReport() {
   const [asset, setAsset] = useState<Asset | null>(null)
@@ -99,10 +100,10 @@ export function RpcppeReport() {
       <div className="toolbar">
         <div className="field">
           <label htmlFor="rpcppe-type">PPE Type</label>
-          <select id="rpcppe-type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect id="rpcppe-type" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="ppe">Property, Plant & Equipment</option>
             <option value="semi_expandable">Semi-Expendable</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="rpcppe-date">As At Date</label>
@@ -286,13 +287,13 @@ export function RlsddpReport() {
         </div>
         <div className="field">
           <label htmlFor="rl-status">Status *</label>
-          <select id="rl-status" value={f.status} onChange={(e) => set('status', e.target.value)}>
+          <SearchSelect id="rl-status" value={f.status} onChange={(e) => set('status', e.target.value)}>
             <option value="">-- Select status --</option>
             <option value="lost">Lost</option>
             <option value="stolen">Stolen</option>
             <option value="damaged">Damaged</option>
             <option value="destroyed">Destroyed</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field full">
           <label htmlFor="rl-circ">Circumstances *</label>
@@ -321,11 +322,11 @@ export function RlsddpReport() {
         </div>
         <div className="field">
           <label htmlFor="rl-police">Police notified?</label>
-          <select id="rl-police" value={f.police_notified} onChange={(e) => set('police_notified', e.target.value)}>
+          <SearchSelect id="rl-police" value={f.police_notified} onChange={(e) => set('police_notified', e.target.value)}>
             <option value="">—</option>
             <option value="1">Yes</option>
             <option value="0">No</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="rl-ps">Police station</label>

@@ -10,6 +10,7 @@ import { useToast } from '../../components/toast-context'
 import { formatDateTime } from '../../lib/format'
 import { Badge } from '../assets/pickers'
 import { designationLabel, MEETING_STATUS, RESOLUTION_STATUS, VOTING } from '../rfq/labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function MeetingsTab() {
   const { can } = useAuth()
@@ -27,14 +28,14 @@ export function MeetingsTab() {
     <>
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="">All meetings</option>
             {Object.entries(MEETING_STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('manage_bac_meetings') && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>

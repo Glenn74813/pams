@@ -15,6 +15,7 @@ import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import './assets.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const modeLabel = (m: string) => DISPOSAL_MODES.find(([k]) => k === m)?.[1] ?? m
 
@@ -52,14 +53,14 @@ export function DisposalPage() {
       </p>
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="">All</option>
             {Object.entries(DISPOSAL_STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('create_disposal') && (
           <button className="btn btn-primary" onClick={() => setEditing('new')}>
@@ -272,13 +273,13 @@ function DisposalForm({ disposal, onClose, onSaved }: { disposal: Disposal | nul
           )}
           <div className="field">
             <label htmlFor="dp-mode">Mode of disposal *</label>
-            <select id="dp-mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <SearchSelect id="dp-mode" value={mode} onChange={(e) => setMode(e.target.value)}>
               {DISPOSAL_MODES.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field span-2">
             <label htmlFor="dp-reason">Reason *</label>

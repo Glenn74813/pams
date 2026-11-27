@@ -13,6 +13,7 @@ import { Badge } from '../assets/pickers'
 import { SECURITY_FORMS } from './labels'
 import '../inventory/inventory.css'
 import '../assets/assets.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const STATUS: Record<string, [string, string]> = {
   received: ['Received', 'st-pending'],
@@ -50,14 +51,14 @@ export function UnsolicitedOffersPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search number, title or offeror" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="">All</option>
             {Object.entries(STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('manage_bidding') && (
           <button className="btn btn-primary" onClick={() => setAdding(true)}>
@@ -135,21 +136,21 @@ function NewOffer({ onClose, onSaved }: { onClose: () => void; onSaved: (o: Unso
       <div className="form-grid">
         <div className="field">
           <label htmlFor="uo-sup">Offeror *</label>
-          <select id="uo-sup" value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })}>
+          <SearchSelect id="uo-sup" value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })}>
             <option value="">Choose</option>
             {suppliers.data?.data.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="uo-cat">Category *</label>
-          <select id="uo-cat" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+          <SearchSelect id="uo-cat" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             <option>Goods</option>
             <option>Consulting Services</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field span-2">
           <label htmlFor="uo-title">Title *</label>
@@ -295,14 +296,14 @@ function OfferDetail({ id, onClose, onChanged }: { id: number; onClose: () => vo
               <>
                 <div className="field span-2">
                   <label htmlFor="uo-basis">HoPE's basis for a new concept or technology *</label>
-                  <select id="uo-basis" value={str('basis')} onChange={(e) => setF({ ...f, basis: e.target.value })}>
+                  <SearchSelect id="uo-basis" value={str('basis')} onChange={(e) => setF({ ...f, basis: e.target.value })}>
                     <option value="">Choose</option>
                     {Object.entries(options.data?.bases ?? {}).map(([k, l]) => (
                       <option key={k} value={k}>
                         {l}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 {check('funds', 'Funds are available')}
                 {check('verified', 'Eligibility verified')}
@@ -316,13 +317,13 @@ function OfferDetail({ id, onClose, onChanged }: { id: number; onClose: () => vo
               <>
                 <div className="field">
                   <label htmlFor="uo-form">Form *</label>
-                  <select id="uo-form" value={str('form') || 'bid_securing_declaration'} onChange={(e) => setF({ ...f, form: e.target.value })}>
+                  <SearchSelect id="uo-form" value={str('form') || 'bid_securing_declaration'} onChange={(e) => setF({ ...f, form: e.target.value })}>
                     {Object.entries(SECURITY_FORMS).map(([k, l]) => (
                       <option key={k} value={k}>
                         {l}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 {input('amount', 'Amount (₱)', 'number')}
               </>
@@ -330,14 +331,14 @@ function OfferDetail({ id, onClose, onChanged }: { id: number; onClose: () => vo
             {action === 'link' && (
               <div className="field span-2">
                 <label htmlFor="uo-bidding">Draft bidding at lowest price *</label>
-                <select id="uo-bidding" value={str('bidding')} onChange={(e) => setF({ ...f, bidding: e.target.value })}>
+                <SearchSelect id="uo-bidding" value={str('bidding')} onChange={(e) => setF({ ...f, bidding: e.target.value })}>
                   <option value="">{biddings.data?.data.length ? 'Choose' : 'No draft bidding; draft one under Competitive Bidding first'}</option>
                   {biddings.data?.data.filter((b) => b.evaluation_method === 'price').map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.bidding_number}: {b.title}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             )}
             {action === 'matched' && input('amount', `Matching price (₱), at most ${formatPeso(o.lccrb_amount)} *`, 'number')}

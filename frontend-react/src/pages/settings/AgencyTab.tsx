@@ -5,6 +5,7 @@ import { settingsApi } from '../../api/endpoints'
 import type { MisSettings } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { useToast } from '../../components/toast-context'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const FIELDS: [keyof MisSettings, string, string][] = [
   ['agency_name', 'Agency name', 'Printed as "Entity Name" on COA forms'],
@@ -107,13 +108,13 @@ function Logos({ editable }: { editable: boolean }) {
             <div className="logo-meta">
               <strong>{l.label ?? 'Logo'}</strong>
               {editable ? (
-                <select value={l.position} onChange={(e) => move.mutate({ id: l.id, pos: e.target.value })} aria-label={`Position of ${l.label ?? 'logo'}`}>
+                <SearchSelect value={l.position} onChange={(e) => move.mutate({ id: l.id, pos: e.target.value })} aria-label={`Position of ${l.label ?? 'logo'}`}>
                   {q.data.positions.map((p) => (
                     <option key={p} value={p}>
                       {POSITION_LABEL[p] ?? p}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               ) : (
                 <span className="small">{POSITION_LABEL[l.position] ?? l.position}</span>
               )}
@@ -130,13 +131,13 @@ function Logos({ editable }: { editable: boolean }) {
       {editable && (
         <form className="logo-add" onSubmit={(e: FormEvent) => { e.preventDefault(); if (file) add.mutate() }}>
           <input type="file" accept="image/png,image/jpeg,image/svg+xml" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Logo file" />
-          <select value={position} onChange={(e) => setPosition(e.target.value)} aria-label="Position">
+          <SearchSelect value={position} onChange={(e) => setPosition(e.target.value)} aria-label="Position">
             {Object.entries(POSITION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (e.g. Agency seal)" maxLength={100} aria-label="Label" />
           <button className="btn btn-primary" type="submit" disabled={!file || add.isPending}>
             Add logo

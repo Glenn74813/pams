@@ -4,6 +4,8 @@ import { ApiError } from '../../api/client'
 import { physicalCountApi, type CountLineInput } from '../../api/endpoints'
 import type { CountDetail, CountLine } from '../../api/types'
 import { formatPeso, formatQty } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
+import { LocationSelect } from '../../components/LocationSelect'
 
 type Draft = { counted: string; unit_cost: string; location: string; remarks: string }
 
@@ -73,11 +75,11 @@ export function SuppliesSheet({ d, onSaved }: { d: CountDetail; onSaved: (d: Cou
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Find item code or name" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Find item" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Show">
+          <SearchSelect value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Show">
             <option value="all">All lines</option>
             <option value="uncounted">Not yet counted</option>
             <option value="variance">With a variance</option>
-          </select>
+          </SearchSelect>
         </div>
         {editable && (
           <button className="btn btn-primary" disabled={!changed || save.isPending} onClick={() => save.mutate()}>
@@ -141,7 +143,7 @@ export function SuppliesSheet({ d, onSaved }: { d: CountDetail; onSaved: (d: Cou
                   <td>
                     {editable ? (
                       <div className="inline-pair">
-                        <input value={x.location} placeholder="Location" onChange={(e) => edit(l, { location: e.target.value })} aria-label={`Location ${l.item.name}`} />
+                        <LocationSelect value={x.location} onChange={(v) => edit(l, { location: v })} aria-label={`Location ${l.item.name}`} />
                         <input value={x.remarks} placeholder="Remarks" onChange={(e) => edit(l, { remarks: e.target.value })} aria-label={`Remarks ${l.item.name}`} />
                       </div>
                     ) : (

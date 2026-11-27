@@ -50,6 +50,7 @@ ports (5432, 8095, 8096) and the SQL Server database `pams`.
 | `rfq_test` | RFQs, quotations, awards, NOA and NTP, the BAC |
 | `bid_test` | Competitive Bidding: invitation, opening, evaluation, post-qualification, award |
 | `po_test` | Purchase orders from awards, IARs and deliveries |
+| `caps_test` | Caps: variation orders, payments against accepted deliveries, IAR lots, assets per lot, transfers, replaced contracts, PO lines vs ABC |
 | `con_test` | Contracts, amendments, securities, liquidated damages |
 | `sup_test` | The supplier register, documents, eligibility, sanctions |
 | `ps_test` | PS-DBM requests, CNAS, delivery |

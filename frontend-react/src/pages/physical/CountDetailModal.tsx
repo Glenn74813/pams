@@ -10,6 +10,7 @@ import { CountReport, type GroupBy } from './CountReport'
 import { SuppliesSheet } from './SuppliesSheet'
 import { TagsSheet } from './TagsSheet'
 import { COUNT_STATUS, COUNT_TYPE } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   countId: number
@@ -77,11 +78,11 @@ export function CountDetailModal({ countId, onClose, onEdit, onChanged }: Props)
             </button>
             <div className="toolbar" style={{ margin: 0 }}>
               {!supplies && (
-                <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} aria-label="Group by">
+                <SearchSelect value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} aria-label="Group by">
                   <option value="none">One list</option>
                   <option value="holder">By accountable person</option>
                   <option value="department">By department</option>
-                </select>
+                </SearchSelect>
               )}
               <label className="checkbox-line">
                 <input type="checkbox" checked={discrepanciesOnly} onChange={(e) => setDiscrepanciesOnly(e.target.checked)} /> Discrepancies only

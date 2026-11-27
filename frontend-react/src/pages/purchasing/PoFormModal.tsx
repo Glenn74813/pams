@@ -5,6 +5,7 @@ import { poApi, type PoInput } from '../../api/endpoints'
 import type { PurchaseOrder } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { formatPeso, formatQty } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   po: PurchaseOrder | null
@@ -36,6 +37,8 @@ export function PoFormModal({ po, onClose, onSaved }: Props) {
     : (src?.lines ?? []).map((l) => ({ id: l.source_item_id, description: l.description, unit: l.unit, quantity: l.quantity, unit_cost: l.unit_cost, editable: !src!.prices_fixed }))
   const total = lines.reduce((s, l) => s + l.quantity * (l.editable ? Number(prices[l.id]) || 0 : l.unit_cost), 0)
   const awarded = editing ? null : src?.amount
+  // The PO is capped at the award: never above it.
+  const overAward = awarded != null && total > awarded + 0.005
   const save = useMutation({
     mutationFn: () => {
       const input: PoInput = {
@@ -67,14 +70,14 @@ export function PoFormModal({ po, onClose, onSaved }: Props) {
                 {po.source?.number} · {po.supplier.name}
               </div>
             ) : (
-              <select id="po-src" value={key} onChange={(e) => choose(e.target.value)} required>
+              <SearchSelect id="po-src" value={key} onChange={(e) => choose(e.target.value)} required>
                 <option value="">{sources.isPending ? 'Loading…' : sources.data?.data.length ? 'Choose' : 'No awards with a Notice of Award waiting for a PO'}</option>
                 {sources.data?.data.map((s) => (
                   <option key={`${s.type}:${s.id}`} value={`${s.type}:${s.id}`}>
                     {s.number} — {s.supplier.name} — {formatPeso(s.amount)} ({s.noa_number})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
           </div>
           <div className="field">
@@ -129,13 +132,14 @@ export function PoFormModal({ po, onClose, onSaved }: Props) {
         <p className="form-total">
           Total <strong>{formatPeso(total)}</strong>
           {awarded != null && <span className="muted"> · awarded {formatPeso(awarded)}</span>}
+          {overAward && <span className="hint warn"> · over the award by {formatPeso(total - awarded!)}</span>}
         </p>
         {lines.some((l) => l.editable) && <p className="hint">Enter the unit prices from the winning bid form; they must add up to the awarded bid.</p>}
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={save.isPending}>
+          <button type="submit" className="btn btn-primary" disabled={save.isPending || overAward} title={overAward ? 'The lines total more than the awarded bid' : undefined}>
             {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Save draft'}
           </button>
         </div>

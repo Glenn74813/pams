@@ -7,6 +7,7 @@ import { useToast } from '../../components/toast-context'
 import { formatDate, formatDateTime, formatPeso } from '../../lib/format'
 import { MaintenanceForm, MAINTENANCE_STATUS, MAINTENANCE_TYPE } from '../maintenance/MaintenanceForms'
 import { Badge } from './pickers'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /**
  * The picture of an asset or item (TOR 1.4.4, 1.5.4). Images are fetched with the session token,
@@ -100,7 +101,7 @@ export function MoveLocationForm({ asset, onCancel, onDone }: { asset: Asset; on
       <div className="form-grid">
         <div className="field">
           <label htmlFor="loc-to">New location</label>
-          <select id="loc-to" value={to} onChange={(e) => setTo(e.target.value)}>
+          <SearchSelect id="loc-to" value={to} onChange={(e) => setTo(e.target.value)}>
             <option value="">No location</option>
             {locations.data?.map((l) => (
               <option key={l.id} value={l.id}>
@@ -108,7 +109,7 @@ export function MoveLocationForm({ asset, onCancel, onDone }: { asset: Asset; on
                 {l.building ? ` · ${l.building}` : ''}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           {locations.data?.length === 0 && <span className="hint">No locations yet; add them in Settings → Locations.</span>}
         </div>
         <div className="field">

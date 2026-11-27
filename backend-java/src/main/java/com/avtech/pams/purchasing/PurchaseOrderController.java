@@ -339,6 +339,8 @@ public class PurchaseOrderController {
             throw ApiException.of(HttpStatus.CONFLICT, "A purchase order with deliveries, or already closed, cannot be cancelled.");
         }
         if (!reports.findByPurchaseOrderIdOrderByIdAsc(po.getId()).isEmpty()) throw ApiException.of(HttpStatus.CONFLICT, "Deliveries have been inspected against this purchase order.");
+        Integer released = jdbc.queryForObject("select count(*) from payment_tranches where purchase_order_id = ? and status in ('for_payment', 'paid')", Integer.class, po.getId());
+        if (released != null && released > 0) throw ApiException.of(HttpStatus.CONFLICT, "Payments have been approved on this purchase order.");
         String why = in == null ? null : blank(in.reason());
         if (why == null && !PurchaseOrder.DRAFT.equals(po.getStatus())) throw ApiException.validation("reason", "Say why the purchase order is cancelled.");
         String was = po.getStatus();
@@ -386,6 +388,13 @@ public class PurchaseOrderController {
                 List<PurchaseOrderItem> lines = p == null ? null : byLine.get(p.sourceItemId());
                 if (lines == null) throw ApiException.validation("prices", "A price is for a line not on this purchase order.");
                 if (p.unitCost() == null || p.unitCost().signum() < 0 || p.unitCost().scale() > 2) throw ApiException.validation("prices", "Enter unit prices in pesos.");
+                // Shifting the awarded total between lines may not lift any line above its ABC unit cost.
+                BigDecimal abc = jdbc.query("select abc_unit_cost from bidding_items where id = ?", rs -> rs.next() ? rs.getBigDecimal(1) : null, p.sourceItemId());
+                // ₱1 of slack: centavo rounding of the prorated award can land on one unit.
+                if (abc != null && abc.signum() > 0 && p.unitCost().compareTo(abc.add(BigDecimal.ONE)) >= 0) {
+                    throw ApiException.validation("prices", "\"" + lines.get(0).getDescription() + "\": ₱" + ProcurementRules.peso(p.unitCost())
+                            + " is above its ABC of ₱" + ProcurementRules.peso(abc) + " per unit.");
+                }
                 lines.forEach(line -> line.setUnitCost(p.unitCost()));
             }
         }

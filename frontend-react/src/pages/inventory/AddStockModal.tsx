@@ -19,7 +19,6 @@ export function AddStockModal({ item, onClose, onSaved }: Props) {
   const [lot, setLot] = useState(() => emptyLot(today()))
   const [error, setError] = useState<string | null>(null)
   const suppliers = useQuery({ queryKey: ['supplier-options'], queryFn: supplierApi.options })
-  const locations = useQuery({ queryKey: ['locations'], queryFn: inventoryApi.locations })
 
   const save = useMutation({
     mutationFn: () => inventoryApi.addStock(item.id, lotToInput(lot)),
@@ -49,7 +48,6 @@ export function AddStockModal({ item, onClose, onSaved }: Props) {
           lot={lot}
           onChange={setLot}
           suppliers={suppliers.data?.data ?? []}
-          locations={locations.data ?? []}
         />
         <p className="hint" style={{ marginTop: '0.75rem' }}>
           Deliveries from a purchase order are recorded through Receiving (inspection and acceptance) instead.

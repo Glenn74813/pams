@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal'
 import { formatDate, formatPeso, today } from '../../lib/format'
 import { CONDITIONS, cap } from './labels'
 import { PersonSelect } from './pickers'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   onClose: () => void
@@ -29,6 +30,9 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
   const lot = lots.data?.find((l) => String(l.id) === lotId)
   // An assembled unit (e.g. a Clone PC) is built from parts added afterwards; its own stock is not drawn.
   const assembly = !!item?.is_assembly
+  // Units come out of the chosen lot, so they are capped at what is left in it.
+  const left = assembly ? Infinity : lot?.quantity ?? 0
+  const over = !assembly && !!lot && units.length > left
 
   const save = useMutation({
     mutationFn: () =>
@@ -50,6 +54,8 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
     e.preventDefault()
     setError(null)
     if (!item) return setError('Choose the item.')
+    if (!assembly && !lot) return setError('Choose the stock lot the units come from.')
+    if (over) return setError(`Only ${left} unit(s) are left in that lot; remove ${units.length - left} unit(s).`)
     save.mutate()
   }
 
@@ -71,20 +77,25 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
               </button>
             </div>
           ) : (
-            <ItemPicker id="ra-item" requireStock onPick={(i) => (i.classification === 'consumable' ? setError('Consumables are issued through requests, not registered as property.') : (setError(null), setItem(i)))} />
+            <ItemPicker
+              id="ra-item"
+              requireStock
+              block={(i) => (i.classification === 'consumable' ? 'consumable — issued through requests' : null)}
+              onPick={(i) => (setError(null), setItem(i))}
+            />
           )}
         </div>
         <div className="form-grid three">
           <div className="field span-2">
             <label htmlFor="ra-lot">{assembly ? 'Brand details from lot (optional)' : 'From stock lot *'}</label>
-            <select id="ra-lot" value={lotId} onChange={(e) => setLotId(e.target.value)} required={!assembly} disabled={!item}>
+            <SearchSelect id="ra-lot" value={lotId} onChange={(e) => setLotId(e.target.value)} required={!assembly} disabled={!item}>
               <option value="">{assembly ? 'None — parts are added after registering' : item ? (lots.data?.length ? 'Choose a lot' : 'No stock on hand') : 'Choose an item first'}</option>
               {lots.data?.map((l) => (
                 <option key={l.id} value={l.id}>
                   {(l.brand_name ?? 'No brand') + ` — ${l.quantity} left @ ${formatPeso(l.unit_cost)} — received ${formatDate(l.received_date)}`}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="ra-date">Date issued</label>
@@ -96,13 +107,13 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
           </div>
           <div className="field">
             <label htmlFor="ra-cond">Condition</label>
-            <select id="ra-cond" value={condition} onChange={(e) => setCondition(e.target.value)}>
+            <SearchSelect id="ra-cond" value={condition} onChange={(e) => setCondition(e.target.value)}>
               {CONDITIONS.map((c) => (
                 <option key={c} value={c}>
                   {cap(c)}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           {item?.classification === 'ppe' && (
             <>
@@ -119,11 +130,15 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
         </div>
 
         <div className="lots-head" style={{ margin: '1.25rem 0 0.5rem' }}>
-          <h4>Units ({units.length})</h4>
+          <h4>
+            Units ({units.length}
+            {!assembly && lot ? ` of ${lot.quantity} left in the lot` : ''})
+          </h4>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            disabled={!assembly && !!lot && units.length >= lot.quantity}
+            disabled={!assembly && units.length >= left}
+            title={!assembly && !lot ? 'Choose the stock lot first' : undefined}
             onClick={() => setUnits((u) => [...u, { key: Date.now(), serial: '', tag: '' }])}
           >
             + Add unit
@@ -151,7 +166,7 @@ export function RegisterAssetModal({ onClose, onSaved }: Props) {
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={save.isPending}>
+          <button type="submit" className="btn btn-primary" disabled={save.isPending || over}>
             {save.isPending ? 'Registering…' : `Register ${units.length} unit${units.length === 1 ? '' : 's'}`}
           </button>
         </div>

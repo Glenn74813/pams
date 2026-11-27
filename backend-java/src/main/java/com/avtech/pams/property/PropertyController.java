@@ -99,10 +99,11 @@ public class PropertyController {
                                             @RequestParam(required = false) String search,
                                             @RequestParam(required = false) String status,
                                             @RequestParam(required = false) String condition,
-                                            @RequestParam(required = false, defaultValue = "false") boolean mine) {
+                                            @RequestParam(required = false, defaultValue = "false") boolean mine,
+                                            @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
         Long holder = scope(mine);
         if (status != null && !status.isBlank() && !STATUSES.contains(status)) throw ApiException.validation("status", "Unknown status.");
-        Page<Property> result = properties.search(holder, blank(status), blank(condition), blank(search), PageRequest.of(Math.max(0, page - 1), 20));
+        Page<Property> result = properties.search(holder, blank(status), blank(condition), blank(search), PageRequest.of(Math.max(0, page - 1), Math.min(Math.max(perPage, 1), 500)));
         Map<Property, PropertyView> v = views(result.getContent());
         return PageResponse.of(result, v::get);
     }

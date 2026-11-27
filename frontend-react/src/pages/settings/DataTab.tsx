@@ -16,6 +16,7 @@ import { Modal } from '../../components/Modal'
 import { Pager } from '../../components/Pager'
 import { useToast } from '../../components/toast-context'
 import { formatDateTime } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const ENTITY_LABEL: Record<ImportEntityKey, string> = {
   items: 'Items',
@@ -153,7 +154,7 @@ function ImportWizard() {
           <div className="toolbar" style={{ alignItems: 'flex-end' }}>
             <div className="field">
               <label htmlFor="io-entity">What to import</label>
-              <select
+              <SearchSelect
                 id="io-entity"
                 value={entity}
                 onChange={(e) => {
@@ -166,7 +167,7 @@ function ImportWizard() {
                     {ENTITY_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <button type="button" className="btn btn-outline" onClick={downloadTemplate}>
               Download {ENTITY_LABEL[entity].toLowerCase()} template
@@ -411,20 +412,20 @@ function ImportHistory() {
     <section className="settings-card">
       <h2>Import history</h2>
       <div className="toolbar">
-        <select value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1) }} aria-label="Filter by data">
+        <SearchSelect value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1) }} aria-label="Filter by data">
           <option value="">All data</option>
           {(Object.keys(ENTITY_LABEL) as ImportEntityKey[]).map((k) => (
             <option key={k} value={k}>
               {ENTITY_LABEL[k]}
             </option>
           ))}
-        </select>
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Filter by status">
+        </SearchSelect>
+        <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Filter by status">
           <option value="">All statuses</option>
           <option value="validated">Validated (not imported)</option>
           <option value="committed">Committed</option>
           <option value="aborted">Aborted</option>
-        </select>
+        </SearchSelect>
       </div>
       <div className="table-wrap">
         <table className="table">

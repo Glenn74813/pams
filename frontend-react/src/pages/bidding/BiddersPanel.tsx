@@ -5,6 +5,7 @@ import { biddingApi, supplierApi } from '../../api/endpoints'
 import type { Bidder, Bidding } from '../../api/types'
 import { formatPeso } from '../../lib/format'
 import { SECURITY_FORMS, STAGES } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   b: Bidding
@@ -242,7 +243,7 @@ function BidForm({ b, onCancel, onSaved, onError }: { b: Bidding; onCancel: () =
       <div className="form-grid three">
         <div className="field">
           <label htmlFor="bf-sup">Bidder *</label>
-          <select id="bf-sup" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          <SearchSelect id="bf-sup" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
             <option value="">Choose</option>
             {suppliers.data?.data.filter((s) => !bidding.has(s.id)).map((s) => (
               <option key={s.id} value={s.id}>
@@ -250,7 +251,7 @@ function BidForm({ b, onCancel, onSaved, onError }: { b: Bidding; onCancel: () =
               </option>
             ))}
             <option value="new">+ New supplier…</option>
-          </select>
+          </SearchSelect>
         </div>
         {supplierId === 'new' && (
           <div className="field">
@@ -260,13 +261,13 @@ function BidForm({ b, onCancel, onSaved, onError }: { b: Bidding; onCancel: () =
         )}
         <div className="field">
           <label htmlFor="bf-form">Bid security</label>
-          <select id="bf-form" value={form} onChange={(e) => setForm(e.target.value)}>
+          <SearchSelect id="bf-form" value={form} onChange={(e) => setForm(e.target.value)}>
             {Object.entries(SECURITY_FORMS).map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label className="checkbox-line">

@@ -18,6 +18,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import './procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'ppmp' | 'app' | 'budget'
 
@@ -47,13 +48,13 @@ export function PlanningPage() {
           )}
         </div>
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Fiscal year">
+          <SearchSelect value={year} onChange={(e) => setYear(e.target.value)} aria-label="Fiscal year">
             {fiscalYears().map((y) => (
               <option key={y} value={y}>
                 FY {y}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
       {tab === 'ppmp' && <PpmpList year={Number(year)} options={options.data} />}
@@ -102,14 +103,14 @@ function PpmpList({ year, options }: { year: number; options?: ProcurementOption
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search PPMP no. or title" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search PPMPs" />
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(PPMP_STATUS).map(([k, [label]]) => (
               <option key={k} value={k}>
                 {label}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('create_ppmp') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

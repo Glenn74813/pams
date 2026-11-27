@@ -12,6 +12,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const VOUCHER_STATUS: Record<string, [string, string]> = {
   pending: ['Awaiting approval', 'st-pending'],
@@ -42,14 +43,14 @@ export function PettyCashPage() {
       <h1 className="page-title">Petty Cash</h1>
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={fundId ?? ''} onChange={(e) => setPicked(Number(e.target.value))} aria-label="Fund" disabled={!funds.data?.data.length}>
+          <SearchSelect value={fundId ?? ''} onChange={(e) => setPicked(Number(e.target.value))} aria-label="Fund" disabled={!funds.data?.data.length}>
             {funds.data?.data.length === 0 && <option value="">No funds yet</option>}
             {funds.data?.data.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.fund_name} — {x.custodian?.name ?? 'no custodian'} {x.status === 'closed' ? '(closed)' : ''}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="workflow-actions">
           {f?.can_manage && (
@@ -425,10 +426,10 @@ function FundFormModal({ fund, onClose, onSaved }: { fund: PettyCashFund | null;
         {fund && (
           <div className="field">
             <label htmlFor="pf-st">Status</label>
-            <select id="pf-st" value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'closed')}>
+            <SearchSelect id="pf-st" value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'closed')}>
               <option value="active">Active</option>
               <option value="closed">Closed</option>
-            </select>
+            </SearchSelect>
           </div>
         )}
         <div className="field full">

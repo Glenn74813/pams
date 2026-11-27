@@ -1,4 +1,4 @@
-import json, urllib.request, urllib.error, time, subprocess
+import json, urllib.request, urllib.error, time, subprocess, datetime
 B=__import__('os').environ['PAMS_API']
 def call(m, p, body=None, tok=None):
     h={'Content-Type':'application/json','Accept':'application/json'}
@@ -54,10 +54,10 @@ s,d=call('POST','/bidding',{**base,'items':[{'purchase_request_item_id':PEN}]},T
 s,d=call('POST','/bidding',{**base,'items':[{'purchase_request_item_id':LAP},{'purchase_request_item_id':CHR}]},T['eu']); ok('end user cannot draft biddings', s==403, d)
 s,d=call('POST','/bidding',{**base,'items':[{'purchase_request_item_id':LAP},{'purchase_request_item_id':CHR}]},T['sec'])
 ok('draft bidding', s==201 and d['bidding_number']=='PB-2026-0001' and float(d['abc'])==615000, d); BID=d['id']
-s,d=call('POST','/rfq',{'title':'x','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':PR,'deadline':'2026-12-01T10:00:00','items':[{'purchase_request_item_id':CHR}]},T['sec'])
+s,d=call('POST','/rfq',{'title':'x','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':PR,'deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00','items':[{'purchase_request_item_id':CHR}]},T['sec'])
 ok('line on a bidding cannot go on an RFQ', s==422 and 'bidding' in json.dumps(d), d)
 s,d=call('POST',f'/bidding/{BID}/invitation',{'submission_deadline':'2026-01-01T10:00:00'},T['sec']); ok('deadline must be in the future', s==422, d)
-s,d=call('POST',f'/bidding/{BID}/invitation',{'itb_reference':'ITB-01','submission_deadline':'2026-12-01T10:00:00'},T['sec']); ok('post Invitation to Bid', s==200 and d['status']=='invitation', d)
+s,d=call('POST',f'/bidding/{BID}/invitation',{'itb_reference':'ITB-01','submission_deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00'},T['sec']); ok('post Invitation to Bid', s==200 and d['status']=='invitation', d)
 s,d=call('PUT',f'/bidding/{BID}',{**base,'items':[{'purchase_request_item_id':LAP}]},T['sec']); ok('terms fixed after ITB', s==409, d)
 s,d=call('POST',f'/bidding/{BID}/open-bids',tok=T['sec']); ok('cannot open bids before the deadline', s==409, d)
 sql(f"update biddings set submission_deadline = now() - interval '1 hour', bid_opening_date = now() - interval '1 hour' where id = {BID}")
@@ -123,7 +123,7 @@ s,d=call('GET',f"/bac/resolutions/{RES}",tok=T['sec']); ok('resolution shows the
 pr2=approved_pr([{'general_description':'Generator','unit':'unit','quantity':1,'estimated_unit_cost':900000,'procurement_mode':CB}])
 def run_to_opening(title):
     s,d=call('POST','/bidding',{'title':title,'purchase_request_id':pr2['id'],'items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},T['sec']); assert s==201,d; b=d['id']
-    s,d=call('POST',f'/bidding/{b}/invitation',{'submission_deadline':'2026-12-01T10:00:00'},T['sec']); assert s==200,d
+    s,d=call('POST',f'/bidding/{b}/invitation',{'submission_deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00'},T['sec']); assert s==200,d
     sql(f"update biddings set submission_deadline = now() - interval '1 hour', bid_opening_date = now() - interval '1 hour' where id = {b}")
     call('POST',f'/bidding/{b}/open-bids',tok=T['sec']); return b
 b1=run_to_opening('Generator')

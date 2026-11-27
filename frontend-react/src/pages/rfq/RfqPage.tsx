@@ -16,6 +16,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function RfqPage() {
   const { can } = useAuth()
@@ -51,14 +52,14 @@ export function RfqPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search RFQ no. or title" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search RFQs" />
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(RFQ_STATUS).map(([k, [label]]) => (
               <option key={k} value={k}>
                 {label}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('create_rfq') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

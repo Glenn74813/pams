@@ -6,6 +6,7 @@ import { useDebounced } from '../../lib/hooks'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { ExcelButton } from '../../components/ExcelButton'
 import { PreviewTable } from './shared'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function IarReport() {
   const [page, setPage] = useState(1)
@@ -80,14 +81,14 @@ export function RequestLogsReport() {
         </div>
         <div className="field">
           <label htmlFor="rl-dept-f">Department</label>
-          <select id="rl-dept-f" value={dept} onChange={(e) => setDept(e.target.value)}>
+          <SearchSelect id="rl-dept-f" value={dept} onChange={(e) => setDept(e.target.value)}>
             <option value="">All Departments</option>
             {opts.data?.departments.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
       {s && (

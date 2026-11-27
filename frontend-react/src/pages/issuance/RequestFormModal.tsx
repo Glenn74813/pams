@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { ItemPicker } from '../../components/ItemPicker'
 import { Modal } from '../../components/Modal'
 import { formatQty } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Line {
   item_id: number
@@ -76,21 +77,21 @@ export function RequestFormModal({ request, onClose, onSaved }: Props) {
         <div className="form-grid three">
           <div className="field">
             <label htmlFor="rq-dept">Requesting office *</label>
-            <select id="rq-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
+            <SearchSelect id="rq-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
               {departments.data?.data.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="rq-pri">Priority *</label>
-            <select id="rq-pri" value={priority} onChange={(e) => setPriority(e.target.value as RequestInput['priority'])}>
+            <SearchSelect id="rq-pri" value={priority} onChange={(e) => setPriority(e.target.value as RequestInput['priority'])}>
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="rq-cust">Accountable person</label>

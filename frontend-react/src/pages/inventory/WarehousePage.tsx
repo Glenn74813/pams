@@ -7,12 +7,15 @@ import { useAuth } from '../../auth/AuthContext'
 import { Pager } from '../../components/Pager'
 import { useToast } from '../../components/toast-context'
 import { formatDate, formatPeso, formatQty, today } from '../../lib/format'
+import { ItemPicker } from '../../components/ItemPicker'
 import { useDebounced } from '../../lib/hooks'
 import { AddStockModal } from './AddStockModal'
 import { StockLevelBadge } from './badges'
 import { ItemDetailModal } from './ItemDetailModal'
 import { ReorderPrModal } from '../procurement/ReorderPrModal'
 import './inventory.css'
+import { SearchSelect } from '../../components/SearchSelect'
+import { LocationSelect } from '../../components/LocationSelect'
 
 type Tab = 'overview' | 'received' | 'transfers' | 'expiring'
 
@@ -190,11 +193,8 @@ function Received() {
   const toast = useToast()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
-  const [pick, setPick] = useState('')
   const [stocking, setStocking] = useState<Item | null>(null)
-  const q = useDebounced(pick.trim())
   const entries = useQuery({ queryKey: ['stock-entries', page], queryFn: () => inventoryApi.stockEntries(page), placeholderData: keepPreviousData })
-  const options = useQuery({ queryKey: ['item-options', q], queryFn: () => inventoryApi.itemOptions(q || undefined), enabled: q.length > 0 })
   const canStock = can('add_stock', 'manage_warehouse')
 
   return (
@@ -202,24 +202,7 @@ function Received() {
       {canStock && (
         <div className="receive-picker">
           <label htmlFor="rcv-item">Record stock received for</label>
-          <input id="rcv-item" type="search" placeholder="Type an item code or name…" value={pick} onChange={(e) => setPick(e.target.value)} autoComplete="off" />
-          {q && (
-            <ul className="picker-results">
-              {options.data?.slice(0, 8).map((i) => (
-                <li key={i.id}>
-                  <button
-                    onClick={() => {
-                      setStocking(i)
-                      setPick('')
-                    }}
-                  >
-                    <span className="mono">{i.code}</span> {i.name} <span className="muted">· {formatQty(i.current_stock)} {i.unit_of_measure}</span>
-                  </button>
-                </li>
-              ))}
-              {options.data?.length === 0 && <li className="muted">No matching items.</li>}
-            </ul>
-          )}
+          <ItemPicker id="rcv-item" onPick={setStocking} />
         </div>
       )}
 
@@ -290,7 +273,6 @@ function Transfers() {
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState('')
-  const [pick, setPick] = useState('')
   const [item, setItem] = useState<Item | null>(null)
   const [lotId, setLotId] = useState('')
   const [to, setTo] = useState('')
@@ -298,13 +280,10 @@ function Transfers() {
   const [date, setDate] = useState(today())
   const [remarks, setRemarks] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const q = useDebounced(pick.trim())
   const f = useDebounced(filter.trim())
 
   const history = useQuery({ queryKey: ['transfers', page, f], queryFn: () => inventoryApi.transfers(page, f || undefined), placeholderData: keepPreviousData })
-  const options = useQuery({ queryKey: ['item-options', q], queryFn: () => inventoryApi.itemOptions(q || undefined), enabled: q.length > 0 && !item })
   const lots = useQuery({ queryKey: ['lots', item?.id], queryFn: () => inventoryApi.lots(item!.id), enabled: !!item })
-  const locations = useQuery({ queryKey: ['locations'], queryFn: inventoryApi.locations })
   const lot: StockLot | undefined = lots.data?.find((l) => String(l.id) === lotId)
 
   const move = useMutation({
@@ -355,27 +334,7 @@ function Transfers() {
                   </button>
                 </div>
               ) : (
-                <>
-                  <input id="tr-item" type="search" placeholder="Type an item code or name…" value={pick} onChange={(e) => setPick(e.target.value)} autoComplete="off" />
-                  {q && (
-                    <ul className="picker-results">
-                      {options.data?.slice(0, 8).map((i) => (
-                        <li key={i.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setItem(i)
-                              setPick('')
-                            }}
-                          >
-                            <span className="mono">{i.code}</span> {i.name}
-                          </button>
-                        </li>
-                      ))}
-                      {options.data?.length === 0 && <li className="muted">No matching items.</li>}
-                    </ul>
-                  )}
-                </>
+                <ItemPicker id="tr-item" onPick={(i) => setItem(i)} />
               )}
             </div>
             <div className="field">
@@ -384,14 +343,14 @@ function Transfers() {
             </div>
             <div className="field span-2">
               <label htmlFor="tr-lot">From lot / location *</label>
-              <select id="tr-lot" value={lotId} onChange={(e) => setLotId(e.target.value)} required disabled={!item}>
+              <SearchSelect id="tr-lot" value={lotId} onChange={(e) => setLotId(e.target.value)} required disabled={!item}>
                 <option value="">{item ? (lots.data?.length ? 'Choose a lot' : 'No stock on hand') : 'Choose an item first'}</option>
                 {lots.data?.map((l) => (
                   <option key={l.id} value={l.id}>
                     {(l.location ?? '(no location)') + ' — ' + (l.brand_name ?? 'no brand') + ` — ${formatQty(l.quantity)} @ ${formatPeso(l.unit_cost)}` + (l.lot_number ? ` — lot ${l.lot_number}` : '')}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="tr-qty">Quantity *</label>
@@ -400,12 +359,7 @@ function Transfers() {
             </div>
             <div className="field">
               <label htmlFor="tr-to">To location *</label>
-              <input id="tr-to" value={to} onChange={(e) => setTo(e.target.value)} list="tr-locs" required placeholder="e.g. Supply Room 2" />
-              <datalist id="tr-locs">
-                {locations.data?.filter((l) => l !== lot?.location).map((l) => (
-                  <option key={l} value={l} />
-                ))}
-              </datalist>
+              <LocationSelect id="tr-to" value={to} onChange={setTo} required exclude={lot?.location} />
             </div>
             <div className="field span-2">
               <label htmlFor="tr-rem">Remarks</label>

@@ -95,7 +95,8 @@ public final class InventoryViews {
             LocalDate receivedDate,
             Long supplierId,
             SupplierRef supplier,
-            String location) {
+            String location,
+            Long iarId) {
 
         public static StockView of(Stock s, Item item, Map<Long, String> supplierNames) {
             LocalDate today = LocalDate.now(Times.ZONE);
@@ -112,7 +113,7 @@ public final class InventoryViews {
                     s.getLotNumber(), s.getExpirationDate(),
                     s.getExpirationDate() == null ? null : ChronoUnit.DAYS.between(today, s.getExpirationDate()),
                     s.getReceivedDate(), sid, sid == null ? null : new SupplierRef(sid, supplierNames.get(sid)),
-                    s.getLocation());
+                    s.getLocation(), s.getIarId());
         }
     }
 

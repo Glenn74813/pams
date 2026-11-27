@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 import { settingsApi } from '../../api/endpoints'
 import { useAuth } from '../../auth/AuthContext'
 import { useToast } from '../../components/toast-context'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /** Who signs each COA form role; their uploaded signature is printed on the documents. */
 export function SignatoriesTab() {
@@ -49,14 +50,14 @@ export function SignatoriesTab() {
                   <td>{s.label}</td>
                   <td>
                     {editable ? (
-                      <select value={v} onChange={(e) => setDraft({ ...draft, [s.role_key]: e.target.value })} aria-label={s.label}>
+                      <SearchSelect value={v} onChange={(e) => setDraft({ ...draft, [s.role_key]: e.target.value })} aria-label={s.label}>
                         <option value="">— Not assigned —</option>
                         {people.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                     ) : (
                       (s.user_name ?? <span className="muted">Not assigned</span>)
                     )}

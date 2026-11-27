@@ -6,6 +6,7 @@ import type { CountDetail, PhysicalCount } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { today } from '../../lib/format'
 import { COUNT_TYPE } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function CountFormModal({ count, onClose, onSaved }: { count: PhysicalCount | null; onClose: () => void; onSaved: (d: CountDetail, m: string) => void }) {
   const editing = count !== null
@@ -36,13 +37,13 @@ export function CountFormModal({ count, onClose, onSaved }: { count: PhysicalCou
         <div className="form-grid">
           <div className="field">
             <label htmlFor="pc-type">What is counted *</label>
-            <select id="pc-type" value={f.count_type} onChange={(e) => set({ count_type: e.target.value as CountInput['count_type'] })} disabled={editing}>
+            <SearchSelect id="pc-type" value={f.count_type} onChange={(e) => set({ count_type: e.target.value as CountInput['count_type'] })} disabled={editing}>
               {Object.entries(COUNT_TYPE).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="pc-date">Count date *</label>
@@ -51,27 +52,27 @@ export function CountFormModal({ count, onClose, onSaved }: { count: PhysicalCou
           {supplies ? (
             <div className="field span-2">
               <label htmlFor="pc-cat">Category</label>
-              <select id="pc-cat" value={f.category_id ?? ''} onChange={(e) => set({ category_id: e.target.value ? Number(e.target.value) : null })}>
+              <SearchSelect id="pc-cat" value={f.category_id ?? ''} onChange={(e) => set({ category_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">All items in the stock room</option>
                 {options.data?.categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <span className="hint">Subcategories are included. Leave blank for a full count.</span>
             </div>
           ) : (
             <div className="field span-2">
               <label htmlFor="pc-dep">Department</label>
-              <select id="pc-dep" value={f.department_id ?? ''} onChange={(e) => set({ department_id: e.target.value ? Number(e.target.value) : null })}>
+              <SearchSelect id="pc-dep" value={f.department_id ?? ''} onChange={(e) => set({ department_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">Every department (and unassigned assets)</option>
                 {options.data?.departments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <span className="hint">The masterlist is the assets held by people in this department when the count starts.</span>
             </div>
           )}

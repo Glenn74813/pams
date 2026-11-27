@@ -6,6 +6,7 @@ import type { User } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Modal } from '../../components/Modal'
 import { PasswordInput } from '../../components/PasswordInput'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   user: User | null
@@ -119,7 +120,7 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
           </div>
           <div className={'field' + (fieldError('role_id') ? ' invalid' : '')}>
             <label htmlFor="u-role">Role *</label>
-            <select id="u-role" value={form.role_id} onChange={set('role_id')} required disabled={editingSelf}>
+            <SearchSelect id="u-role" value={form.role_id} onChange={set('role_id')} required disabled={editingSelf}>
               <option value="">Select role</option>
               {roleMissing && <option value={form.role_id}>{user.role?.name}</option>}
               {roles.data?.data.map((r) => (
@@ -127,20 +128,20 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
                   {r.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             {editingSelf && <span className="hint">You cannot change your own role.</span>}
             {fieldError('role_id') && <span className="field-error">{fieldError('role_id')}</span>}
           </div>
           <div className={'field' + (fieldError('department_id') ? ' invalid' : '')}>
             <label htmlFor="u-dept">Department *</label>
-            <select id="u-dept" value={form.department_id} onChange={set('department_id')} required>
+            <SearchSelect id="u-dept" value={form.department_id} onChange={set('department_id')} required>
               <option value="">Select department</option>
               {departments.data?.data.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             {fieldError('department_id') && <span className="field-error">{fieldError('department_id')}</span>}
           </div>
         </div>

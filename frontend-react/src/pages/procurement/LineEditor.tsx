@@ -3,6 +3,7 @@ import { ItemPicker } from '../../components/ItemPicker'
 import { formatPeso } from '../../lib/format'
 import { QUARTER_LABEL } from './labels'
 import { lineTotal, type EditLine } from './lines'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   lines: EditLine[]
@@ -10,10 +11,12 @@ interface Props {
   options?: ProcurementOptions
   /** PPMP lines carry an accounting code and a schedule, and must name their mode. */
   planning?: boolean
+  /** For lines drawn on an APP line: what is still left of it (quantity and pesos). */
+  caps?: Map<number, { quantity: number; amount: number }>
 }
 
 /** One card per line, so the form stays usable on a phone. */
-export function LineEditor({ lines, onChange, options, planning }: Props) {
+export function LineEditor({ lines, onChange, options, planning, caps }: Props) {
   const set = (key: string, patch: Partial<EditLine>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   return (
     <div className="line-cards">
@@ -21,6 +24,8 @@ export function LineEditor({ lines, onChange, options, planning }: Props) {
         const id = (f: string) => `ln-${l.key}-${f}`
         const ceiling = l.procurement_mode ? options?.ceilings[l.procurement_mode] : undefined
         const over = ceiling !== undefined && lineTotal(l) > ceiling
+        const cap = l.app_item_id ? caps?.get(l.app_item_id) : undefined
+        const overBudget = !!cap && lineTotal(l) > cap.amount + 0.005
         return (
           <div key={l.key} className="line-card">
             <div className="line-card-head">
@@ -66,7 +71,8 @@ export function LineEditor({ lines, onChange, options, planning }: Props) {
               </div>
               <div className="field">
                 <label htmlFor={id('qty')}>Quantity *</label>
-                <input id={id('qty')} type="number" min={1} value={l.quantity} required onChange={(e) => set(l.key, { quantity: e.target.value })} />
+                <input id={id('qty')} type="number" min={1} max={cap?.quantity} value={l.quantity} required onChange={(e) => set(l.key, { quantity: e.target.value })} />
+                {cap && Number(l.quantity) > cap.quantity && <span className="hint warn">Only {cap.quantity} left on the APP line.</span>}
               </div>
               <div className="field">
                 <label htmlFor={id('unit')}>Unit</label>
@@ -75,46 +81,47 @@ export function LineEditor({ lines, onChange, options, planning }: Props) {
               <div className="field">
                 <label htmlFor={id('cost')}>Est. unit cost (₱) *</label>
                 <input id={id('cost')} type="number" min={0} step="0.01" value={l.estimated_unit_cost} required onChange={(e) => set(l.key, { estimated_unit_cost: e.target.value })} />
+                {overBudget && <span className="hint warn">Over the {formatPeso(cap!.amount)} left of its APP budget.</span>}
               </div>
               <div className="field">
                 <label htmlFor={id('mode')}>Mode of procurement{planning ? ' *' : ''}</label>
-                <select id={id('mode')} value={l.procurement_mode} required={planning} onChange={(e) => set(l.key, { procurement_mode: e.target.value })}>
+                <SearchSelect id={id('mode')} value={l.procurement_mode} required={planning} onChange={(e) => set(l.key, { procurement_mode: e.target.value })}>
                   <option value="">{planning ? 'Choose' : l.app_item_id ? 'As planned in the APP' : 'Not set'}</option>
                   {options?.modes.map((m) => (
                     <option key={m}>{m}</option>
                   ))}
-                </select>
+                </SearchSelect>
                 {over && <span className="hint warn">Over the ₱{ceiling!.toLocaleString()} ceiling for this mode.</span>}
               </div>
               <div className="field">
                 <label htmlFor={id('cat')}>Category</label>
-                <select id={id('cat')} value={l.procurement_category} onChange={(e) => set(l.key, { procurement_category: e.target.value })}>
+                <SearchSelect id={id('cat')} value={l.procurement_category} onChange={(e) => set(l.key, { procurement_category: e.target.value })}>
                   {options?.categories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               <div className="field span-2">
                 <label htmlFor={id('fund')}>Source of funds</label>
-                <select id={id('fund')} value={l.fund_source} onChange={(e) => set(l.key, { fund_source: e.target.value })}>
+                <SearchSelect id={id('fund')} value={l.fund_source} onChange={(e) => set(l.key, { fund_source: e.target.value })}>
                   <option value="">{l.app_item_id ? 'As planned in the APP' : 'Not set'}</option>
                   {options?.fund_sources.map((f) => (
                     <option key={f}>{f}</option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               {planning && (
                 <>
                   <div className="field">
                     <label htmlFor={id('sched')}>Schedule</label>
-                    <select id={id('sched')} value={l.schedule} onChange={(e) => set(l.key, { schedule: e.target.value })}>
+                    <SearchSelect id={id('sched')} value={l.schedule} onChange={(e) => set(l.key, { schedule: e.target.value })}>
                       <option value="">Not scheduled</option>
                       {options?.quarters.map((q) => (
                         <option key={q} value={q}>
                           {QUARTER_LABEL[q]}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </div>
                   <div className="field">
                     <label htmlFor={id('code')}>Accounting code</label>

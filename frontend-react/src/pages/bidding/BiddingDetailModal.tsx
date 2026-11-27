@@ -14,6 +14,7 @@ import { BIDDING_STATUS, FLOW } from './labels'
 import { ObserversPanel, ProtestsPanel, TimelinePanel } from './RecordsPanels'
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import { DocumentDownloads } from '../../components/DocumentDownloads'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   biddingId: number
@@ -442,14 +443,14 @@ function AwardForm({ b, onCancel, onSaved, onError }: SubProps & { onSaved: (m: 
       <div className="form-grid">
         <div className="field">
           <label htmlFor="bw-res">BAC resolution *</label>
-          <select id="bw-res" value={resolution} onChange={(e) => setResolution(e.target.value)}>
+          <SearchSelect id="bw-res" value={resolution} onChange={(e) => setResolution(e.target.value)}>
             <option value="">{usable.length ? 'Choose' : 'No approved award resolution for this PR'}</option>
             {usable.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.resolution_number} — {x.title}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="bw-rec">Contract recommendation</label>

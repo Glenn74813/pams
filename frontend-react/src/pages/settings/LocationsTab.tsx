@@ -5,6 +5,7 @@ import { locationsApi, type AssetLocation } from '../../api/tor'
 import { useAuth } from '../../auth/AuthContext'
 import { ConfirmDialog, Modal } from '../../components/Modal'
 import { useToast } from '../../components/toast-context'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /** Buildings, floors and rooms where assets are kept (TOR 1.2.3). */
 export function LocationsTab() {
@@ -158,10 +159,10 @@ function LocationForm({ location, onClose, onSaved }: { location: AssetLocation 
           </div>
           <div className="field">
             <label htmlFor="lc-active">Status</label>
-            <select id="lc-active" value={f.is_active ? '1' : '0'} onChange={(e) => setF({ ...f, is_active: e.target.value === '1' })}>
+            <SearchSelect id="lc-active" value={f.is_active ? '1' : '0'} onChange={(e) => setF({ ...f, is_active: e.target.value === '1' })}>
               <option value="1">In use</option>
               <option value="0">Inactive</option>
-            </select>
+            </SearchSelect>
           </div>
           <div className="field span-2">
             <label htmlFor="lc-desc">Description</label>

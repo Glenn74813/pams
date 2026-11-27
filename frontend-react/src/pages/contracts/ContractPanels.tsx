@@ -7,6 +7,7 @@ import { formatDate, formatPeso, today } from '../../lib/format'
 import { Badge } from '../assets/pickers'
 import { ITEM_STATUS, PERFORMANCE_FORMS, SECURITY_TYPES } from './labels'
 import { DocumentDownloads } from '../../components/DocumentDownloads'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   c: Contract
@@ -64,21 +65,21 @@ export function SecuritiesPanel({ c, manage, edit, onChanged, onError }: Props) 
           <div className="form-grid three">
             <div className="field">
               <label htmlFor="sc-type">Kind</label>
-              <select id="sc-type" value={type} onChange={(e) => setType(e.target.value)}>
+              <SearchSelect id="sc-type" value={type} onChange={(e) => setType(e.target.value)}>
                 {SECURITY_TYPES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="sc-form">Form</label>
-              <select id="sc-form" value={form} onChange={(e) => setForm(e.target.value)}>
+              <SearchSelect id="sc-form" value={form} onChange={(e) => setForm(e.target.value)}>
                 {PERFORMANCE_FORMS.map(([f, g, i]) => (
                   <option key={f} value={f}>
                     {f} ({Math.round((c.contract_type === 'Infrastructure' ? i : g) * 100)}%)
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="sc-amt">Amount (₱) *</label>
@@ -197,7 +198,13 @@ export function AmendmentsPanel({ c, manage, onChanged, onError }: Props) {
   })
   const approve = useMutation({ mutationFn: (id: number) => contractApi.approveAmendment(id), onSuccess: () => onChanged('Amendment approved.'), onError: (e) => onError(msg(e, 'Could not approve.')) })
   const remove = useMutation({ mutationFn: (id: number) => contractApi.removeAmendment(id), onSuccess: () => onChanged('Amendment deleted.'), onError: (e) => onError(msg(e, 'Could not delete.')) })
-  const room = c.original_amount * 0.1 - Math.abs(c.amount - c.original_amount)
+  const cap10 = c.original_amount * 0.1
+  // Net change stays within 10% either way, and additions alone stay within 10% (a deduction does not make room for more).
+  const added = (c.amendments ?? []).filter((x) => x.status === 'approved' && x.amount_change > 0).reduce((t, x) => t + x.amount_change, 0)
+  const upRoom = Math.max(0, Math.min(cap10 - added, cap10 - (c.amount - c.original_amount)))
+  const downRoom = Math.max(0, cap10 + (c.amount - c.original_amount))
+  const chg = Number(change) || 0
+  const changeOver = chg > upRoom + 0.005 || -chg > downRoom + 0.005
   return (
     <>
       <div className="section-header" style={{ marginTop: '1rem' }}>
@@ -219,8 +226,10 @@ export function AmendmentsPanel({ c, manage, onChanged, onError }: Props) {
             </div>
             <div className="field">
               <label htmlFor="am-chg">Price change (₱)</label>
-              <input id="am-chg" type="number" step="0.01" value={change} onChange={(e) => setChange(e.target.value)} />
-              <span className="hint">Up to ±{formatPeso(Math.max(0, room))} left</span>
+              <input id="am-chg" type="number" step="0.01" min={-downRoom} max={upRoom} value={change} onChange={(e) => setChange(e.target.value)} />
+              <span className={`hint${changeOver ? ' short' : ''}`}>
+                Up to +{formatPeso(upRoom)} / −{formatPeso(downRoom)} left
+              </span>
             </div>
             <div className="field">
               <label htmlFor="am-end">New end date</label>
@@ -231,7 +240,7 @@ export function AmendmentsPanel({ c, manage, onChanged, onError }: Props) {
             <button className="btn btn-secondary" onClick={() => setAdding(false)}>
               Cancel
             </button>
-            <button className="btn btn-primary" disabled={!title.trim() || add.isPending} onClick={() => add.mutate()}>
+            <button className="btn btn-primary" disabled={!title.trim() || add.isPending || changeOver} onClick={() => add.mutate()}>
               Draft amendment
             </button>
           </div>
@@ -420,6 +429,8 @@ export function DeliveryPanel({ c, manage, edit, onChanged, onError }: Props) {
 export function CalloffsPanel({ c, manage, onChanged, onError }: Props) {
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')
+  // Call-offs are capped at the framework agreement's amount.
+  const callRoom = Math.max(0, c.amount - c.calloffs_total)
   const add = useMutation({
     mutationFn: () => contractApi.addCalloff(c.id, { title, amount: Number(amount) }),
     onSuccess: () => {
@@ -484,8 +495,9 @@ export function CalloffsPanel({ c, manage, onChanged, onError }: Props) {
       {manage && c.status === 'active' && (
         <div className="toolbar">
           <input aria-label="Call-off title" placeholder="What is called off" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input aria-label="Call-off amount" className="qty-input" style={{ width: '9rem' }} type="number" min={0} step="0.01" placeholder="₱" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <button className="btn btn-outline btn-sm" disabled={!title.trim() || !amount || add.isPending} onClick={() => add.mutate()}>
+          <input aria-label="Call-off amount" className="qty-input" style={{ width: '9rem' }} type="number" min={0} max={callRoom} step="0.01" placeholder="₱" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <span className={`hint${Number(amount) > callRoom + 0.005 ? ' short' : ''}`}>{formatPeso(callRoom)} left</span>
+          <button className="btn btn-outline btn-sm" disabled={!title.trim() || !amount || add.isPending || Number(amount) > callRoom + 0.005} onClick={() => add.mutate()}>
             + Call-off
           </button>
         </div>

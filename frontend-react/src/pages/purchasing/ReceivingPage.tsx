@@ -15,6 +15,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'expected' | 'reports'
 
@@ -140,14 +141,14 @@ function Reports({ onView }: { onView: (id: number) => void }) {
     <>
       <div className="toolbar">
         <input type="search" placeholder="Search IAR no." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search inspection reports" />
-        <select value={acceptance} onChange={(e) => { setAcceptance(e.target.value); setPage(1) }} aria-label="Acceptance">
+        <SearchSelect value={acceptance} onChange={(e) => { setAcceptance(e.target.value); setPage(1) }} aria-label="Acceptance">
           <option value="">All</option>
           {Object.entries(ACCEPTANCE).map(([k, [l]]) => (
             <option key={k} value={k}>
               {l}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <div className="table-wrap">
         <table className="table">

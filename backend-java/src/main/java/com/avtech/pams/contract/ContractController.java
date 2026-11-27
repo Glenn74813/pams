@@ -444,6 +444,16 @@ public class ContractController {
         User me = current.user();
         if (me.getId().equals(a.getPreparedBy()) && !me.isSuperAdmin()) throw ApiException.forbidden("You drafted this amendment, so someone else has to approve it.");
         checkVariation(c, a.getAmountChange(), a.getId());
+        if (a.getAmountChange().signum() < 0) {
+            // A lower price must still cover the payments already scheduled on the contract (or on its PO).
+            BigDecimal scheduled = jdbc.queryForObject("select coalesce(sum(amount), 0) from payment_tranches where contract_id = ?"
+                    + (c.getPurchaseOrderId() == null ? "" : " or purchase_order_id = " + c.getPurchaseOrderId()), BigDecimal.class, c.getId());
+            BigDecimal next = c.getAmount().add(a.getAmountChange());
+            if (scheduled != null && scheduled.compareTo(next) > 0) {
+                throw ApiException.validation("amount_change", "₱" + ProcurementRules.peso(scheduled) + " of payments are already scheduled, more than the new price of ₱"
+                        + ProcurementRules.peso(next) + ". Reduce the payment schedule first.");
+            }
+        }
         Map<String, Object> before = snapshot(c);
         c.setAmount(c.getAmount().add(a.getAmountChange()));
         if (a.getNewEndDate() != null) c.setEndDate(a.getNewEndDate());
@@ -474,6 +484,14 @@ public class ContractController {
                 .map(ContractAmendment::getAmountChange).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal cumulative = approved.add(change).abs();
         BigDecimal cap = original.multiply(TEN_PERCENT).setScale(2, RoundingMode.HALF_UP);
+        // Additive variation orders are capped on their own (RA 9184 IRR Annex E): a deduction does not make room for more additions.
+        BigDecimal additive = c.getAmendments().stream().filter(x -> "approved".equals(x.getStatus()) && !x.getId().equals(exceptAmendment))
+                .map(ContractAmendment::getAmountChange).filter(x -> x.signum() > 0).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(change.signum() > 0 ? change : BigDecimal.ZERO);
+        if (additive.compareTo(cap) > 0) {
+            throw ApiException.validation("amount_change", "Additive amendments would total ₱" + ProcurementRules.peso(additive) + ", over the ₱"
+                    + ProcurementRules.peso(cap) + " (10% of the original ₱" + ProcurementRules.peso(original) + ") allowed, whatever was deducted; a larger change needs a new procurement.");
+        }
         if (cumulative.compareTo(cap) > 0) {
             throw ApiException.validation("amount_change", "Amendments would change the price by ₱" + ProcurementRules.peso(cumulative) + " in all, over the ₱"
                     + ProcurementRules.peso(cap) + " (10% of the original ₱" + ProcurementRules.peso(original) + ") allowed; a larger change needs a new procurement.");

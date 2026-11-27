@@ -1,28 +1,30 @@
 import { formatPeso } from '../../lib/format'
 import type { LotDraft } from './model'
+import { SearchSelect } from '../../components/SearchSelect'
+import { LocationSelect } from '../../components/LocationSelect'
 
 interface Props {
   lot: LotDraft
   onChange: (lot: LotDraft) => void
   suppliers: { id: number; name: string }[]
-  locations: string[]
   showReceivedDate?: boolean
   idPrefix: string
 }
 
-export function LotFields({ lot, onChange, suppliers, locations, showReceivedDate, idPrefix }: Props) {
+export function LotFields({ lot, onChange, suppliers, showReceivedDate, idPrefix }: Props) {
   const set = (key: keyof LotDraft) => (e: { target: { value: string } }) => onChange({ ...lot, [key]: e.target.value })
   const total = (Number(lot.quantity) || 0) * (Number(lot.unit_cost) || 0)
   const id = (f: string) => `${idPrefix}-${f}`
+  const fromIar = lot.iar_id != null
   return (
     <div className="lot-grid">
       <div className="field">
         <label htmlFor={id('qty')}>Quantity *</label>
-        <input id={id('qty')} type="number" min={0} step={1} value={lot.quantity} onChange={set('quantity')} required />
+        <input id={id('qty')} type="number" min={0} step={1} value={lot.quantity} onChange={set('quantity')} required readOnly={fromIar} title={fromIar ? 'Received on an IAR; correct it with a stock adjustment' : undefined} />
       </div>
       <div className="field">
         <label htmlFor={id('cost')}>Unit cost (₱) *</label>
-        <input id={id('cost')} type="number" min={0} step="0.01" value={lot.unit_cost} onChange={set('unit_cost')} required />
+        <input id={id('cost')} type="number" min={0} step="0.01" value={lot.unit_cost} onChange={set('unit_cost')} required readOnly={fromIar} title={fromIar ? 'Priced at the purchase order' : undefined} />
       </div>
       <div className="field">
         <label>Total</label>
@@ -34,23 +36,18 @@ export function LotFields({ lot, onChange, suppliers, locations, showReceivedDat
       </div>
       <div className="field">
         <label htmlFor={id('supplier')}>Supplier</label>
-        <select id={id('supplier')} value={lot.supplier_id} onChange={set('supplier_id')}>
+        <SearchSelect id={id('supplier')} value={lot.supplier_id} onChange={set('supplier_id')}>
           <option value="">—</option>
           {suppliers.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <div className="field">
         <label htmlFor={id('loc')}>Location</label>
-        <input id={id('loc')} value={lot.location} onChange={set('location')} list={id('locs')} maxLength={255} placeholder="e.g. Main Warehouse" />
-        <datalist id={id('locs')}>
-          {locations.map((l) => (
-            <option key={l} value={l} />
-          ))}
-        </datalist>
+        <LocationSelect id={id('loc')} value={lot.location} onChange={(v) => onChange({ ...lot, location: v })} />
       </div>
       <div className="field">
         <label htmlFor={id('lotno')}>Lot / batch no.</label>

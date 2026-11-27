@@ -357,6 +357,9 @@ public class PurchaseRequestController {
                 if (app == null || !from.getApp().getId().equals(app.getId())) {
                     throw ApiException.validation(f + "app_item_id", "Line " + (i + 1) + " is from another APP; choose lines from the APP this request is linked to.");
                 }
+                if (from.getDepartmentId() != null && !from.getDepartmentId().equals(pr.getDepartmentId())) {
+                    throw ApiException.validation(f + "app_item_id", "Line " + (i + 1) + " is planned for another office; a request draws only on its own office's APP lines.");
+                }
                 qty.merge(from.getId(), l.quantity(), Integer::sum);
                 amt.merge(from.getId(), l.total(), BigDecimal::add);
             }

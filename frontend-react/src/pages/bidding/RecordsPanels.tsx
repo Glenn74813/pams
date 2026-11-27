@@ -6,6 +6,7 @@ import type { BidProtest, Bidding } from '../../api/types'
 import { formatDate, today } from '../../lib/format'
 import { Badge } from '../assets/pickers'
 import { PROTEST_STATUS } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   b: Bidding
@@ -56,21 +57,21 @@ export function ProtestsPanel({ b, manage, onChanged, onError }: Props) {
           <div className="form-grid">
             <div className="field">
               <label htmlFor="pt-type">Type</label>
-              <select id="pt-type" value={type} onChange={(e) => setType(e.target.value)}>
+              <SearchSelect id="pt-type" value={type} onChange={(e) => setType(e.target.value)}>
                 <option>Request for Reconsideration</option>
                 <option>Protest</option>
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="pt-by">Filed by</label>
-              <select id="pt-by" value={by} onChange={(e) => setBy(e.target.value)}>
+              <SearchSelect id="pt-by" value={by} onChange={(e) => setBy(e.target.value)}>
                 <option value="">Choose the bidder</option>
                 {b.bidders?.map((x) => (
                   <option key={x.supplier.id} value={x.supplier.id}>
                     {x.supplier.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="field span-2">
               <label htmlFor="pt-grounds">Grounds *</label>
@@ -190,11 +191,11 @@ export function ObserversPanel({ b, manage, onChanged, onError }: Props) {
         <div className="toolbar">
           <input aria-label="Observer name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <input aria-label="Organization" placeholder="Organization" value={org} onChange={(e) => setOrg(e.target.value)} />
-          <select aria-label="Observer type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect aria-label="Observer type" value={type} onChange={(e) => setType(e.target.value)}>
             {['COA', 'CSO', 'Professional Organization', 'Other'].map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </SearchSelect>
           <button className="btn btn-outline btn-sm" disabled={!name.trim() || add.isPending} onClick={() => add.mutate()}>
             Invite
           </button>

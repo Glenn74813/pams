@@ -11,6 +11,9 @@ export const CLASSIFICATIONS: { value: Classification; label: string; hint: stri
 export interface LotDraft {
   key: string
   id?: number
+  /** Received on an IAR: quantity and cost are fixed by the delivery. */
+  iar_id?: number | null
+  original_quantity?: number
   brand_name: string
   quantity: string
   unit_cost: string
@@ -46,6 +49,8 @@ export function lotFromStock(s: StockLot): LotDraft {
   return {
     key: `lot-${s.id}`,
     id: s.id,
+    iar_id: s.iar_id,
+    original_quantity: s.quantity,
     brand_name: s.brand_name ?? '',
     quantity: String(s.quantity),
     unit_cost: String(s.unit_cost),
@@ -63,6 +68,7 @@ export function lotFromStock(s: StockLot): LotDraft {
 export function lotToInput(l: LotDraft): LotInput {
   return {
     id: l.id,
+    original_quantity: l.original_quantity ?? null,
     brand_name: l.brand_name,
     quantity: Number(l.quantity) || 0,
     unit_cost: Number(l.unit_cost) || 0,

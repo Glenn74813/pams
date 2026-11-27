@@ -5,6 +5,7 @@ import { planningReportsApi, type TransmittalFilter } from '../../api/planningRe
 import { formatDate, formatPeso, today } from '../../lib/format'
 import { fiscalYears, thisYear } from '../procurement/labels'
 import { ExportButton, PreviewTable, type Column } from './shared'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const MONTH_COLS: Column[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m) => ({ key: m.toLowerCase(), label: m }))
 
@@ -26,13 +27,13 @@ function YearField({ id, value, onChange }: { id: string; value: number; onChang
   return (
     <div className="field">
       <label htmlFor={id}>Fiscal Year</label>
-      <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      <SearchSelect id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {fiscalYears().map((y) => (
           <option key={y} value={y}>
             FY {y}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </div>
   )
 }
@@ -72,33 +73,33 @@ export function PpmpGppbReport({ initialYear }: { initialYear?: number }) {
         <YearField id="pg-year" value={year} onChange={(y) => { setYear(y); setPpmpId('') }} />
         <div className="field">
           <label htmlFor="pg-dept">End-User Unit</label>
-          <select id="pg-dept" value={dept} onChange={(e) => { setDept(e.target.value); setPpmpId('') }}>
+          <SearchSelect id="pg-dept" value={dept} onChange={(e) => { setDept(e.target.value); setPpmpId('') }}>
             <option value="">Choose a unit…</option>
             {opts.data?.departments.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field" style={{ minWidth: 260 }}>
           <label htmlFor="pg-ppmp">PPMP</label>
-          <select id="pg-ppmp" value={ppmpId} onChange={(e) => setPpmpId(e.target.value)}>
+          <SearchSelect id="pg-ppmp" value={ppmpId} onChange={(e) => setPpmpId(e.target.value)}>
             <option value="">{dept ? 'All PPMPs of the unit' : 'Choose a PPMP…'}</option>
             {ppmps.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.ppmp_number} — {p.title} ({p.status.replace(/_/g, ' ')})
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {!ppmpId && (
           <div className="field">
             <label htmlFor="pg-status">Status</label>
-            <select id="pg-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <SearchSelect id="pg-status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">Any status</option>
               <option value="approved">Approved only</option>
-            </select>
+            </SearchSelect>
           </div>
         )}
         <ExportButton path={planningReportsApi.exportPath('ppmp')} params={filter} name={fileName} label="Export PPMP (GPPB format)" disabled={!d} />
@@ -210,21 +211,21 @@ export function AppCseReport({ initialYear }: { initialYear?: number }) {
         <YearField id="cse-year" value={year} onChange={setYear} />
         <div className="field">
           <label htmlFor="cse-src">Built from</label>
-          <select id="cse-src" value={source} onChange={(e) => setSource(e.target.value as 'app' | 'ppmp')}>
+          <SearchSelect id="cse-src" value={source} onChange={(e) => setSource(e.target.value as 'app' | 'ppmp')}>
             <option value="app">APP lines</option>
             <option value="ppmp">Approved PPMP lines</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="cse-dept">End-User Unit</label>
-          <select id="cse-dept" value={dept} onChange={(e) => setDept(e.target.value)}>
+          <SearchSelect id="cse-dept" value={dept} onChange={(e) => setDept(e.target.value)}>
             <option value="">All units</option>
             {opts.data?.departments.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <ExportButton path={planningReportsApi.exportPath('app-cse')} params={filter} name={`APP-CSE_FY${year}.xlsx`} label="Export APP-CSE" disabled={!d} />
       </div>
@@ -344,11 +345,11 @@ export function CoaTransmittalReport() {
         </div>
         <div className="field">
           <label htmlFor="ct-type">Documents</label>
-          <select id="ct-type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect id="ct-type" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="all">POs and contracts</option>
             <option value="purchase_order">Purchase orders</option>
             <option value="contract">Contracts</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="ct-no">Transmittal No.</label>

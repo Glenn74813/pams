@@ -16,6 +16,7 @@ import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
 import './physical.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function PhysicalCountPage() {
   const { can } = useAuth()
@@ -45,22 +46,22 @@ export function PhysicalCountPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search count no. or purpose" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search counts" />
-          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
+          <SearchSelect value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
             <option value="">All types</option>
             {Object.entries(COUNT_TYPE).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          </SearchSelect>
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">Any status</option>
             {Object.entries(COUNT_STATUS).map(([k, [v]]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('create_physical_inventory') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

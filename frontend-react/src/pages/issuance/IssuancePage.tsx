@@ -14,6 +14,7 @@ import { RequestDetailModal } from './RequestDetailModal'
 import { RequestFormModal } from './RequestFormModal'
 import '../inventory/inventory.css'
 import './issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function IssuancePage() {
   const { can } = useAuth()
@@ -73,13 +74,13 @@ export function IssuancePage() {
 
       <div className="toolbar">
         <input type="search" placeholder="Search request no., RIS no. or purpose" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search requests" />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">All statuses</option>
           <option value="pending">Pending</option>
           <option value="partially_fulfilled">Partly issued</option>
           <option value="fulfilled">Issued</option>
           <option value="rejected">Rejected</option>
-        </select>
+        </SearchSelect>
         {seesAll && (
           <label className="checkbox-line">
             <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Only mine

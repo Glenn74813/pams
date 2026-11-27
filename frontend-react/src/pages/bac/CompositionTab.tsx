@@ -9,6 +9,7 @@ import { useToast } from '../../components/toast-context'
 import { formatDate } from '../../lib/format'
 import { PersonSelect } from '../assets/pickers'
 import { designationLabel, DESIGNATIONS } from '../rfq/labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function CompositionTab() {
   const { can } = useAuth()
@@ -170,13 +171,13 @@ function MemberForm({ member, onClose, onSaved }: { member: BacMember | null; on
           </div>
           <div className="field">
             <label htmlFor="bm-des">Designation *</label>
-            <select id="bm-des" value={designation} onChange={(e) => setDesignation(e.target.value)}>
+            <SearchSelect id="bm-des" value={designation} onChange={(e) => setDesignation(e.target.value)}>
               {DESIGNATIONS.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="bm-pos">Position</label>

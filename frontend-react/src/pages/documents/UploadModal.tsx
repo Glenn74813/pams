@@ -5,6 +5,7 @@ import { documentsApi, type DocumentInput } from '../../api/endpoints'
 import type { RepoDocument } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { ACCEPT, DOC_TYPE } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   /** Upload a new version of this document instead of a new document. */
@@ -49,13 +50,13 @@ export function UploadModal({ document, owner, onClose, onSaved }: Props) {
             </div>
             <div className="field">
               <label htmlFor="doc-type">Type *</label>
-              <select id="doc-type" value={f.type} onChange={(e) => set('type', e.target.value)}>
+              <SearchSelect id="doc-type" value={f.type} onChange={(e) => set('type', e.target.value)}>
                 {Object.entries(DOC_TYPE).map(([k, l]) => (
                   <option key={k} value={k}>
                     {l}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="doc-no">Document number</label>

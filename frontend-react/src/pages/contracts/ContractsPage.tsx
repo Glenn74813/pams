@@ -15,6 +15,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function ContractsPage() {
   const { can } = useAuth()
@@ -50,28 +51,28 @@ export function ContractsPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search contract no. or title" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search contracts" />
-          <select value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPage(1) }} aria-label="Supplier">
+          <SearchSelect value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPage(1) }} aria-label="Supplier">
             <option value="">All suppliers</option>
             {suppliers.data?.data.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          </SearchSelect>
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(CONTRACT_STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
-          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
+          </SearchSelect>
+          <SearchSelect value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
             <option value="">All types</option>
             {CONTRACT_TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </SearchSelect>
           <label className="checkbox-line">
             <input type="checkbox" checked={expiring} onChange={(e) => setExpiring(e.target.checked)} /> Ending within 30 days
           </label>

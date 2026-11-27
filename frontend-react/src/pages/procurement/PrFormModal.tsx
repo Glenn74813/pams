@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal'
 import { formatPeso, formatQty } from '../../lib/format'
 import { LineEditor } from './LineEditor'
 import { blankLine, lineTotal, newKey, toInput, type EditLine } from './lines'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /** A new request filled in ahead, e.g. from the warehouse's reorder list. */
 export interface PrPreset {
@@ -78,6 +79,7 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
     e.preventDefault()
     setError(null)
     if (lines.length === 0) return setError('Add at least one line.')
+    if (capError) return setError(capError)
     save.mutate()
   }
   const changeApp = (v: string) => {
@@ -85,6 +87,24 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
     // Lines drawn on the old APP no longer apply.
     setLines((ls) => ls.filter((l) => !l.app_item_id))
   }
+  // What is left of each APP line caps the request lines drawn on it.
+  const caps = new Map((app.data?.items ?? []).map((l) => [l.id, { quantity: l.remaining_quantity, amount: Math.max(0, l.estimated_budget - l.requested_amount) }]))
+  const capError = (() => {
+    const qty = new Map<number, number>()
+    const amt = new Map<number, number>()
+    for (const l of lines) {
+      if (!l.app_item_id) continue
+      qty.set(l.app_item_id, (qty.get(l.app_item_id) ?? 0) + (Number(l.quantity) || 0))
+      amt.set(l.app_item_id, (amt.get(l.app_item_id) ?? 0) + lineTotal(l))
+    }
+    for (const [id, q] of qty) {
+      const c = caps.get(id)
+      if (!c) continue
+      if (q > c.quantity) return `A line asks for ${q}, but only ${c.quantity} are left on its APP line.`
+      if ((amt.get(id) ?? 0) > c.amount + 0.005) return `A line costs ${formatPeso(amt.get(id) ?? 0)}, over the ${formatPeso(c.amount)} left of its APP budget.`
+    }
+    return null
+  })()
   const taken = new Set(lines.map((l) => l.app_item_id).filter(Boolean))
   const open = app.data?.items?.filter((l) => l.remaining_quantity > 0 && !taken.has(l.id) && l.department?.id === Number(departmentId)) ?? []
   const total = lines.reduce((s, l) => s + lineTotal(l), 0)
@@ -98,20 +118,20 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
           <div className="field">
             <label htmlFor="pr-dept">Requesting office *</label>
             {staff ? (
-              <select id="pr-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required disabled={editing} title={editing ? "The requesting office can't be changed after the PR is created" : undefined}>
+              <SearchSelect id="pr-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required disabled={editing} title={editing ? "The requesting office can't be changed after the PR is created" : undefined}>
                 {departments.data?.data.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             ) : (
               <div className="readonly">{pr?.department.name ?? user?.department?.name}</div>
             )}
           </div>
           <div className="field">
             <label htmlFor="pr-app">Annual Procurement Plan</label>
-            <select id="pr-app" value={appId} onChange={(e) => changeApp(e.target.value)}>
+            <SearchSelect id="pr-app" value={appId} onChange={(e) => changeApp(e.target.value)}>
               <option value="">Not in the APP</option>
               {apps.data?.data.map((a) => (
                 <option key={a.id} value={a.id} disabled={a.is_fully_requested && String(a.id) !== appId}>
@@ -119,15 +139,15 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
                   {a.is_fully_requested ? ' (fully requested)' : ''}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="pr-pri">Priority *</label>
-            <select id="pr-pri" value={priority} onChange={(e) => setPriority(e.target.value as PrInput['priority'])}>
+            <SearchSelect id="pr-pri" value={priority} onChange={(e) => setPriority(e.target.value as PrInput['priority'])}>
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
-            </select>
+            </SearchSelect>
           </div>
           <div className="field span-3">
             <label htmlFor="pr-purpose">Purpose *</label>
@@ -186,7 +206,7 @@ export function PrFormModal({ pr, preset, options, onClose, onSaved }: Props) {
           </button>
         </div>
         {lines.length === 0 && <p className="muted">No lines yet.</p>}
-        <LineEditor lines={lines} onChange={setLines} options={options} />
+        <LineEditor lines={lines} onChange={setLines} options={options} caps={caps} />
         <p className="form-total">
           Total estimated cost <strong>{formatPeso(total)}</strong>
         </p>

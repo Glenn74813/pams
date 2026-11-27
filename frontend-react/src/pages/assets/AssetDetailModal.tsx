@@ -16,6 +16,7 @@ import { AssemblyPanel } from './AssemblyPanel'
 import { useAuth } from '../../auth/AuthContext'
 import { photosApi } from '../../api/tor'
 import { AssetMaintenance, LocationHistory, MoveLocationForm, PhotoPanel } from './AssetExtras'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'details' | 'history' | 'location' | 'maintenance' | 'depreciation' | 'gate'
 type Action = 'transfer' | 'return' | 'issue' | 'edit' | 'move' | null
@@ -420,13 +421,13 @@ function MoveForm({ asset, kind, onCancel, onDone }: { asset: Asset; kind: 'tran
         {kind === 'return' && (
           <div className="field">
             <label htmlFor="mv-cond">Condition</label>
-            <select id="mv-cond" value={condition} onChange={(e) => setCondition(e.target.value as Asset['condition'])}>
+            <SearchSelect id="mv-cond" value={condition} onChange={(e) => setCondition(e.target.value as Asset['condition'])}>
               {CONDITIONS.map((c) => (
                 <option key={c} value={c}>
                   {cap(c)}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         )}
         {kind === 'return' && semi && (
@@ -492,13 +493,13 @@ function EditForm({ asset, onCancel, onDone }: { asset: Asset; onCancel: () => v
         </div>
         <div className="field">
           <label htmlFor="ed-cond">Condition</label>
-          <select id="ed-cond" value={f.condition} onChange={set('condition')}>
+          <SearchSelect id="ed-cond" value={f.condition} onChange={set('condition')}>
             {CONDITIONS.map((c) => (
               <option key={c} value={c}>
                 {cap(c)}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="ed-brand">Brand / model</label>

@@ -155,6 +155,8 @@ export interface LotInput {
   lot_number?: string
   expiration_date?: string | null
   received_date?: string | null
+  /** The lot's quantity when the form was opened; the server refuses the save if it has changed since. */
+  original_quantity?: number | null
 }
 
 export interface ItemInput {
@@ -323,8 +325,8 @@ export interface MoveInput {
 }
 
 export const assetsApi = {
-  list: (f: { page: number; search?: string; status?: string; mine?: boolean }) =>
-    api<Paged<Asset>>('GET', '/properties', undefined, { params: { page: f.page, search: f.search, status: f.status, mine: f.mine ? 'true' : undefined } }),
+  list: (f: { page: number; search?: string; status?: string; mine?: boolean; per_page?: number }) =>
+    api<Paged<Asset>>('GET', '/properties', undefined, { params: { page: f.page, search: f.search, status: f.status, mine: f.mine ? 'true' : undefined, per_page: f.per_page } }),
   mine: () => api<{ data: Asset[]; summary: { total: number; total_value: number } }>('GET', '/properties/my-assets'),
   get: (id: number) => api<Asset>('GET', `/properties/${id}`),
   register: (input: RegisterInput) => api<{ message: string; accountability_number: string; properties: Asset[] }>('POST', '/properties', input),

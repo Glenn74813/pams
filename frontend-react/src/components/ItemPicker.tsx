@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { inventoryApi } from '../api/endpoints'
 import type { Item } from '../api/types'
-import { useDebounced } from '../lib/hooks'
+import { SearchSelect } from './SearchSelect'
 
 interface Props {
   id: string
@@ -11,45 +10,34 @@ interface Props {
   exclude?: number[]
   /** Disable items with nothing on hand (PPE stays pickable: it is issued per unit). */
   requireStock?: boolean
+  /** Why an item cannot be picked in this form, or null when it can. */
+  block?: (item: Item) => string | null
   placeholder?: string
+  required?: boolean
 }
 
-/** Type-ahead search over the item catalogue. */
-export function ItemPicker({ id, onPick, exclude = [], requireStock, placeholder = 'Type an item code or name…' }: Props) {
-  const [text, setText] = useState('')
-  const q = useDebounced(text.trim())
-  const options = useQuery({ queryKey: ['item-options', q], queryFn: () => inventoryApi.itemOptions(q || undefined), enabled: q.length > 0 })
-
+/** The item catalogue as a dropdown: every item is listed, typing narrows the list. */
+export function ItemPicker({ id, onPick, exclude = [], requireStock, block, placeholder = 'Choose an item — type a code or name to search', required }: Props) {
+  const items = useQuery({ queryKey: ['item-options', ''], queryFn: () => inventoryApi.itemOptions() })
+  const why = (i: Item) => (exclude.includes(i.id) ? 'already added' : block?.(i) ?? (requireStock && !i.is_available ? 'out of stock' : null))
+  // Items this form accepts come first; the rest stay listed, greyed out with the reason.
+  const options = (items.data ?? [])
+    .map((i) => {
+      const reason = why(i)
+      return { value: String(i.id), label: `${i.code} ${i.name} · ${i.current_stock} ${i.unit_of_measure}${reason ? ` · ${reason}` : ''}`, disabled: !!reason }
+    })
+    .sort((a, b) => Number(a.disabled) - Number(b.disabled))
   return (
-    <div className="picker-field">
-      <input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} autoComplete="off" />
-      {q && (
-        <ul className="picker-results">
-          {options.data?.slice(0, 10).map((i) => {
-            const taken = exclude.includes(i.id)
-            const empty = requireStock && !i.is_available
-            return (
-              <li key={i.id}>
-                <button
-                  type="button"
-                  disabled={taken || empty}
-                  onClick={() => {
-                    onPick(i)
-                    setText('')
-                  }}
-                >
-                  <span className="mono">{i.code}</span> {i.name}{' '}
-                  <span className="muted">
-                    · {i.current_stock} {i.unit_of_measure}
-                    {taken ? ' · already added' : empty ? ' · out of stock' : ''}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-          {options.data?.length === 0 && <li className="muted">No matching items.</li>}
-        </ul>
-      )}
-    </div>
+    <SearchSelect
+      id={id}
+      value=""
+      required={required}
+      placeholder={items.isLoading ? 'Loading items…' : placeholder}
+      options={options}
+      onChange={(e) => {
+        const item = items.data?.find((i) => String(i.id) === e.target.value)
+        if (item) onPick(item)
+      }}
+    />
   )
 }

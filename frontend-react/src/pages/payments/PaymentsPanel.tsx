@@ -5,6 +5,7 @@ import { paymentsApi, type PayableType, type PaymentMethod, type PaymentSchedule
 import { ExcelButton } from '../../components/ExcelButton'
 import { useToast } from '../../components/toast-context'
 import { formatDate, formatPeso, today } from '../../lib/format'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   type: PayableType
@@ -239,10 +240,10 @@ function TrancheForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: Paym
         </div>
         <div className="field">
           <label htmlFor="pt-by">Expressed as</label>
-          <select id="pt-by" value={byPercent ? 'p' : 'a'} onChange={(e) => setByPercent(e.target.value === 'p')}>
+          <SearchSelect id="pt-by" value={byPercent ? 'p' : 'a'} onChange={(e) => setByPercent(e.target.value === 'p')}>
             <option value="p">Percentage of {formatPeso(s.base_amount)}</option>
             <option value="a">Amount (₱)</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="pt-val">{byPercent ? 'Percentage *' : 'Amount (₱) *'}</label>
@@ -363,13 +364,13 @@ function PayForm({ s, t, onCancel, onSaved, onError }: FormProps & { s: PaymentS
         </div>
         <div className="field">
           <label htmlFor="pp-method">Paid by</label>
-          <select id="pp-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+          <SearchSelect id="pp-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {Object.entries(METHOD_LABEL).map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="pp-ref">{METHOD_LABEL[method]} no. *</label>

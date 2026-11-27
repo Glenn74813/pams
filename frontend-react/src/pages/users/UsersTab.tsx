@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/Modal'
 import { useToast } from '../../components/toast-context'
 import { UserFormModal } from './UserFormModal'
 import { useDebounced } from '../../lib/hooks'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function UsersTab() {
   const { user: me, can } = useAuth()
@@ -85,7 +86,7 @@ export function UsersTab() {
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search users"
         />
-        <select
+        <SearchSelect
           value={roleId ?? ''}
           onChange={(e) => setRoleId(e.target.value ? Number(e.target.value) : undefined)}
           aria-label="Filter by role"
@@ -96,7 +97,7 @@ export function UsersTab() {
               {r.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
 
       {users.isError && <div className="alert alert-error">{(users.error as Error).message}</div>}

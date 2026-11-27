@@ -8,6 +8,7 @@ import { formatDate, formatPeso, formatQty } from "../../lib/format";
 import { Badge } from "../assets/pickers";
 import { APP_STATUS, LINE_STATUS, QUARTER_LABEL } from "./labels";
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   appId: number;
@@ -94,6 +95,23 @@ export function AppDetailModal({ appId, options, onClose, onChanged }: Props) {
   const patch = (id: number, p: Partial<AppLineInput>) =>
     setEdit((e) => ({ ...e!, [id]: { ...e![id], ...p } }));
   const busy = save.isPending || approve.isPending || regen.isPending;
+  // Each edited line stays between what purchase requests already use and what its PPMP line plans.
+  const capError = (() => {
+    if (!edit || !a?.items) return null;
+    for (const l of a.items) {
+      const v = edit[l.id];
+      if (!v) continue;
+      if (l.ppmp_quantity != null && v.quantity > l.ppmp_quantity)
+        return `"${l.general_description}": the PPMP plans only ${l.ppmp_quantity}; amend the PPMP to plan more.`;
+      if (v.quantity < l.requested_quantity)
+        return `"${l.general_description}": ${l.requested_quantity} are already on purchase requests.`;
+      if (l.ppmp_budget != null && v.estimated_budget > l.ppmp_budget + 0.005)
+        return `"${l.general_description}": the PPMP budgets only ₱${l.ppmp_budget.toLocaleString()}; amend the PPMP to budget more.`;
+      if (v.estimated_budget < l.requested_amount - 0.005)
+        return `"${l.general_description}": purchase requests already ask for ₱${l.requested_amount.toLocaleString()} of it.`;
+    }
+    return null;
+  })();
 
   return (
     <Modal
@@ -211,8 +229,9 @@ export function AppDetailModal({ appId, options, onClose, onChanged }: Props) {
                   </button>
                   <button
                     className="btn btn-primary"
-                    onClick={() => save.mutate()}
+                    onClick={() => (capError ? setError(capError) : save.mutate())}
                     disabled={busy}
+                    title={capError ?? undefined}
                   >
                     {save.isPending ? "Saving…" : "Save APP"}
                   </button>
@@ -330,7 +349,7 @@ function EditRow({
       </td>
       <td>{l.department?.name ?? "—"}</td>
       <td>
-        <select
+        <SearchSelect
           aria-label="Mode"
           value={v.procurement_mode}
           onChange={(e) => onPatch({ procurement_mode: e.target.value })}
@@ -338,10 +357,10 @@ function EditRow({
           {options?.modes.map((m) => (
             <option key={m}>{m}</option>
           ))}
-        </select>
+        </SearchSelect>
       </td>
       <td>
-        <select
+        <SearchSelect
           aria-label="Schedule"
           value={v.schedule ?? ""}
           onChange={(e) => onPatch({ schedule: e.target.value || null })}
@@ -350,13 +369,15 @@ function EditRow({
           {options?.quarters.map((q) => (
             <option key={q}>{q}</option>
           ))}
-        </select>
+        </SearchSelect>
       </td>
       <td className="num">
         <input
           className="qty-input"
           type="number"
           min={Math.max(1, l.requested_quantity)}
+          max={l.ppmp_quantity ?? undefined}
+          title={l.ppmp_quantity != null ? `The PPMP plans ${l.ppmp_quantity}` : undefined}
           aria-label="Quantity"
           value={v.quantity}
           onChange={(e) => onPatch({ quantity: Number(e.target.value) })}
@@ -367,8 +388,10 @@ function EditRow({
           className="qty-input"
           style={{ width: "8rem" }}
           type="number"
-          min={0}
+          min={l.requested_amount}
+          max={l.ppmp_budget ?? undefined}
           step="0.01"
+          title={`Purchase requests already ask for ${l.requested_amount}${l.ppmp_budget != null ? `; the PPMP budgets ${l.ppmp_budget}` : ''}`}
           aria-label="Budget"
           value={v.estimated_budget}
           onChange={(e) =>

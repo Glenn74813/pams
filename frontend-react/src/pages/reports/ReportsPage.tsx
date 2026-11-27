@@ -6,6 +6,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import { TorReports } from './TorReports'
 import './reports.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Tab {
   id: string
@@ -70,7 +71,7 @@ export function ReportsPage() {
   return (
     <div className="page page-wide">
       <h1 className="page-title">Reports</h1>
-      <select className="report-nav-select" value={active} onChange={(e) => setActive(e.target.value)} aria-label="Report">
+      <SearchSelect className="report-nav-select" value={active} onChange={(e) => setActive(e.target.value)} aria-label="Report">
         {GROUPS.map((g) => (
           <optgroup key={g.label} label={g.label}>
             {g.tabs.map((t) => (
@@ -81,7 +82,7 @@ export function ReportsPage() {
             ))}
           </optgroup>
         ))}
-      </select>
+      </SearchSelect>
       <div className="reports-layout">
         <nav className="report-nav no-print" aria-label="Reports">
           {GROUPS.map((g) => (

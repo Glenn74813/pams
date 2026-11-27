@@ -6,6 +6,7 @@ import { ItemPicker } from '../../components/ItemPicker'
 import { formatDate, today } from '../../lib/format'
 import { AssetPicker } from '../assets/pickers'
 import { ExportButton } from './shared'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Named {
   id: number
@@ -60,11 +61,11 @@ function FormatField({ id, value, onChange }: { id: string; value: Format; onCha
   return (
     <div className="field" style={{ minWidth: 110 }}>
       <label htmlFor={id}>Format</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as Format)}>
+      <SearchSelect id={id} value={value} onChange={(e) => onChange(e.target.value as Format)}>
         <option value="xlsx">Excel (.xlsx)</option>
         <option value="csv">CSV (.csv)</option>
         <option value="pdf">PDF (.pdf)</option>
-      </select>
+      </SearchSelect>
     </div>
   )
 }
@@ -73,14 +74,14 @@ function OfficeField({ id, value, onChange, options }: { id: string; value: stri
   return (
     <div className="field">
       <label htmlFor={id}>Office</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <SearchSelect id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">All offices</option>
         {options?.departments.map((d) => (
           <option key={d.id} value={d.id}>
             {d.name}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </div>
   )
 }
@@ -96,7 +97,7 @@ function UserField({ id, label, value, onChange, options, allLabel }: {
   return (
     <div className="field" style={{ minWidth: 240 }}>
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <SearchSelect id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{allLabel ?? 'Choose a person'}</option>
         {options?.users.map((u) => (
           <option key={u.id} value={u.id}>
@@ -104,7 +105,7 @@ function UserField({ id, label, value, onChange, options, allLabel }: {
             {u.department ? ` — ${u.department}` : ''}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </div>
   )
 }
@@ -150,11 +151,11 @@ function RangeReport({ id, title, code, hint, path, name, optional, office, supp
     <Section title={title} code={code} hint={hint}>
       <div className="field" style={{ minWidth: 120 }}>
         <label htmlFor={`${id}-kind`}>Period</label>
-        <select id={`${id}-kind`} value={kind} onChange={(e) => setKind(e.target.value as PeriodKind)}>
+        <SearchSelect id={`${id}-kind`} value={kind} onChange={(e) => setKind(e.target.value as PeriodKind)}>
           <option value="dates">Any dates</option>
           <option value="month">Monthly</option>
           <option value="year">Annual</option>
-        </select>
+        </SearchSelect>
       </div>
       {kind === 'dates' && (
         <>
@@ -178,14 +179,14 @@ function RangeReport({ id, title, code, hint, path, name, optional, office, supp
       {supplier && (
         <div className="field">
           <label htmlFor={`${id}-sup`}>Supplier</label>
-          <select id={`${id}-sup`} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          <SearchSelect id={`${id}-sup`} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
             <option value="">All suppliers</option>
             {options?.suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       )}
       {extra}
@@ -211,12 +212,12 @@ function PhysicalCountRegister({ options }: { options?: TorOptions }) {
       extra={
         <div className="field">
           <label htmlFor="tor-counts-type">Type</label>
-          <select id="tor-counts-type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect id="tor-counts-type" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All</option>
             <option value="supplies">Inventories (RPCI)</option>
             <option value="semi_expendable">Semi-expendable (RPCSP)</option>
             <option value="ppe">PPE (RPCPPE)</option>
-          </select>
+          </SearchSelect>
         </div>
       }
     />
@@ -286,14 +287,14 @@ function SemiExpendableCards({ options }: { options?: TorOptions }) {
       hint="COA Circular 2022-004 cards of one semi-expendable item: receipts, ICS issues to offices/officers and balance.">
       <div className="field" style={{ minWidth: 300 }}>
         <label htmlFor="tor-spc-item">Semi-expendable item</label>
-        <select id="tor-spc-item" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+        <SearchSelect id="tor-spc-item" value={itemId} onChange={(e) => setItemId(e.target.value)}>
           <option value="">Choose an item</option>
           {options?.semi_expendable_items.map((i) => (
             <option key={i.id} value={i.id}>
               {i.code} — {i.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <ExportButton path={`/reports/semi-expendable-card/${itemId}/export`} name={`SPC_${item?.code ?? ''}.xlsx`} label="Property Card (SPC)" disabled={!itemId} />
       <ExportButton path={`/reports/semi-expendable-ledger-card/${itemId}/export`} name={`SPLC_${item?.code ?? ''}.xlsx`} label="Ledger Card (SPLC)" disabled={!itemId} />
@@ -331,14 +332,14 @@ function ItrReport({ options }: { options?: TorOptions }) {
     <Section title="Inventory Transfer Report" code="ITR · Annex A.5" hint="Transfer of semi-expendable property between accountable officers (PPE transfers use the PTR).">
       <div className="field" style={{ minWidth: 340 }}>
         <label htmlFor="tor-itr">Semi-expendable transfer</label>
-        <select id="tor-itr" value={id} onChange={(e) => setId(e.target.value)} disabled={list.length === 0}>
+        <SearchSelect id="tor-itr" value={id} onChange={(e) => setId(e.target.value)} disabled={list.length === 0}>
           <option value="">{list.length === 0 ? 'No semi-expendable transfers recorded' : 'Choose a transfer'}</option>
           {list.map((x) => (
             <option key={x.id} value={x.id}>
               {x.reference_number ?? `#${x.id}`} — {x.tag_number} {x.item_name} · {x.from_name ?? '—'} → {x.to_name ?? '—'} ({formatDate(x.transfer_date)})
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <ExportButton path={`/reports/itr/${id}/export`} name={`ITR_${t?.reference_number ?? id}.xlsx`} label="Export ITR" disabled={!id} />
     </Section>
@@ -353,7 +354,7 @@ function IrpReport({ options }: { options?: TorOptions }) {
     <Section title="Invoice Receipt for Property" code="IRP" hint="Receipt of property issued to an officer: a request's PAR/ICS lines, or the assets under one PAR/ICS number.">
       <div className="field" style={{ minWidth: 340 }}>
         <label htmlFor="tor-irp">Issuance</label>
-        <select id="tor-irp" value={source} onChange={(e) => setSource(e.target.value)}>
+        <SearchSelect id="tor-irp" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">Choose an issuance</option>
           <optgroup label="Assets by PAR/ICS number">
             {options?.accountability_numbers.map((a) => (
@@ -369,7 +370,7 @@ function IrpReport({ options }: { options?: TorOptions }) {
               </option>
             ))}
           </optgroup>
-        </select>
+        </SearchSelect>
       </div>
       <ExportButton path="/reports/irp/export" params={params} name="IRP.xlsx" label="Export IRP" disabled={!params} />
     </Section>
@@ -407,14 +408,14 @@ function CnasReport({ options }: { options?: TorOptions }) {
     <Section title="Certificate of Non-Availability of Stock" code="CNAS" hint="PS-DBM certificate for Agency Procurement Request lines marked not available.">
       <div className="field" style={{ minWidth: 340 }}>
         <label htmlFor="tor-cnas">Line not available at PS-DBM</label>
-        <select id="tor-cnas" value={id} onChange={(e) => setId(e.target.value)} disabled={list.length === 0}>
+        <SearchSelect id="tor-cnas" value={id} onChange={(e) => setId(e.target.value)} disabled={list.length === 0}>
           <option value="">{list.length === 0 ? 'No lines marked not available' : 'Choose a line'}</option>
           {list.map((l) => (
             <option key={l.id} value={l.id}>
               {l.cnas_number ?? '—'} — {l.apr_number}: {l.description} ({formatDate(l.cnas_date)})
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <ExportButton path={`/reports/cnas/${id}/export`} name="CNAS.xlsx" label="Export CNAS" disabled={!id} />
     </Section>

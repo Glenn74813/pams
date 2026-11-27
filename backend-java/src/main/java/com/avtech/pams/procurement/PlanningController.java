@@ -122,7 +122,7 @@ public class PlanningController {
                               String unit, String procurementMode, String procurementCategory, int quantity, BigDecimal estimatedBudget,
                               BigDecimal unitCost, String schedule, String fundSource, int requestedQuantity, int remainingQuantity,
                               BigDecimal requestedAmount, BigDecimal utilizedAmount, BigDecimal remainingBudget,
-                              BigDecimal utilizationRate, String status, ItemRef item) {
+                              BigDecimal utilizationRate, String status, ItemRef item, Integer ppmpQuantity, BigDecimal ppmpBudget) {
     }
 
     public record AppView(Long id, String appNumber, Integer fiscalYear, String title, String status, BigDecimal totalBudget,
@@ -386,6 +386,13 @@ public class PlanningController {
         if (in.items() != null) {
             Map<Long, AppItem> byId = a.getItems().stream().collect(Collectors.toMap(AppItem::getId, Function.identity()));
             Map<Long, AppUsage.Use> used = usage.forItems(byId.keySet(), null);
+            // Each APP line is capped by the PPMP line it was consolidated from; raising it needs a PPMP amendment first.
+            Map<Long, Object[]> ppmpLine = new HashMap<>();
+            for (AppItem it : byId.values()) {
+                if (it.getPpmpItemId() == null) continue;
+                jdbc.query("select quantity, estimated_total from ppmp_items where id = ?",
+                        rs -> { ppmpLine.put(it.getId(), new Object[]{rs.getInt(1), rs.getBigDecimal(2)}); }, it.getPpmpItemId());
+            }
             for (int i = 0; i < in.items().size(); i++) {
                 AppLineInput l = in.items().get(i);
                 String f = "items." + i + ".";
@@ -396,6 +403,10 @@ public class PlanningController {
                 if (l.quantity() == null || l.quantity() < 1) throw ApiException.validation(f + "quantity", "Line " + (i + 1) + ": quantity must be at least 1.");
                 int taken = usage.of(used, it.getId()).quantity();
                 if (l.quantity() < taken) throw ApiException.validation(f + "quantity", "Line " + (i + 1) + ": " + taken + " are already on purchase requests.");
+                Object[] src = ppmpLine.get(it.getId());
+                if (src != null && l.quantity() > (Integer) src[0]) {
+                    throw ApiException.validation(f + "quantity", "Line " + (i + 1) + ": the PPMP plans only " + src[0] + "; amend the PPMP to plan more.");
+                }
                 if (l.estimatedBudget() == null || l.estimatedBudget().signum() < 0 || l.estimatedBudget().scale() > 2) {
                     throw ApiException.validation(f + "estimated_budget", "Line " + (i + 1) + ": enter the budget in pesos.");
                 }
@@ -403,6 +414,15 @@ public class PlanningController {
                 if (l.estimatedBudget().compareTo(committed) < 0) {
                     throw ApiException.validation(f + "estimated_budget", "Line " + (i + 1) + ": approved purchase requests already commit ₱"
                             + committed.setScale(2, RoundingMode.HALF_UP).toPlainString() + "; the budget cannot go below that.");
+                }
+                BigDecimal requested = usage.of(used, it.getId()).requested();
+                if (l.estimatedBudget().compareTo(requested) < 0) {
+                    throw ApiException.validation(f + "estimated_budget", "Line " + (i + 1) + ": purchase requests already ask for ₱"
+                            + requested.setScale(2, RoundingMode.HALF_UP).toPlainString() + " of it; the budget cannot go below that.");
+                }
+                if (src != null && src[1] != null && l.estimatedBudget().compareTo((BigDecimal) src[1]) > 0) {
+                    throw ApiException.validation(f + "estimated_budget", "Line " + (i + 1) + ": the PPMP budgets only ₱"
+                            + ((BigDecimal) src[1]).setScale(2, RoundingMode.HALF_UP).toPlainString() + "; amend the PPMP to budget more.");
                 }
                 String mode = ProcurementRules.text(l.procurementMode());
                 if (mode != null && !ProcurementRules.MODES.contains(mode)) throw ApiException.validation(f + "procurement_mode", "Line " + (i + 1) + ": unknown mode.");
@@ -660,6 +680,15 @@ public class PlanningController {
                     + " join purchase_requests pr on pr.id = pri.purchase_request_id where pr.deleted_at is null and ai.app_id in (" + in + ")",
                     Long.class, list.stream().map(AppPlan::getId).toArray()));
         }
+        // The PPMP line each APP line came from caps how far the APP line can be raised.
+        Map<Long, Object[]> ppmpLines = new HashMap<>();
+        if (withItems) {
+            List<Long> pids = list.stream().flatMap(a -> a.getItems().stream()).map(AppItem::getPpmpItemId).filter(Objects::nonNull).distinct().toList();
+            if (!pids.isEmpty()) {
+                jdbc.query("select id, quantity, estimated_total from ppmp_items where id in (" + String.join(",", pids.stream().map(x -> "?").toList()) + ")",
+                        rs -> { ppmpLines.put(rs.getLong(1), new Object[]{rs.getInt(2), rs.getBigDecimal(3)}); }, pids.toArray());
+            }
+        }
         Map<AppPlan, AppView> out = new LinkedHashMap<>();
         for (AppPlan a : list) {
             BigDecimal requested = BigDecimal.ZERO, utilized = BigDecimal.ZERO;
@@ -681,7 +710,9 @@ public class PlanningController {
                             i.getEstimatedBudget().divide(BigDecimal.valueOf(i.getQuantity()), 2, RoundingMode.HALF_UP),
                             i.getSchedule(), i.getFundSource(), u.quantity(), left, u.requested(), u.committed(),
                             i.getEstimatedBudget().subtract(u.committed()), rate(u.committed(), i.getEstimatedBudget()), status,
-                            catalogue.get(i.getItemId())));
+                            catalogue.get(i.getItemId()),
+                            ppmpLines.containsKey(i.getPpmpItemId()) ? (Integer) ppmpLines.get(i.getPpmpItemId())[0] : null,
+                            ppmpLines.containsKey(i.getPpmpItemId()) ? (BigDecimal) ppmpLines.get(i.getPpmpItemId())[1] : null));
                 }
             }
             int pending = a.isApproved() ? 0 : pendingPpmps(a.getFiscalYear());

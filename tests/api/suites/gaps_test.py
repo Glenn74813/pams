@@ -269,6 +269,12 @@ s,po=call('POST','/procurement/purchase-orders',{'source_type':'rfq','source_id'
 api('POST',f"/procurement/purchase-orders/{po['id']}/send",None,200)
 s,sc=call('POST','/payments/tranches',{'type':'purchase_order','id':po['id'],'description':'Full payment upon delivery','amount':float(po['total_amount'])},SA); assert s in (200,201),sc
 tid=sc['tranches'][0]['id']
+s,d=call('POST',f'/payments/tranches/{tid}/for-payment',{},SA); ok('no payment before the delivery is accepted',s==422 and 'accepted' in json.dumps(d),d)
+api('POST',f"/procurement/purchase-orders/{po['id']}/confirm",None,200)
+_,cat=call('POST','/inventory/categories',{'name':f'ZZ Gaps {RUN}'},SA)
+fol=api('POST','/inventory/items',{'name':f'ZZ Folders {RUN}','category_id':cat['id'],'unit_of_measure':'lot','classification':'semi_expendable'},201)[1]
+s,ir=call('POST','/receiving/inspection-reports',{'purchase_order_id':po['id'],'delivery_date':iso(0),'inspection_date':iso(0),'items':[{'purchase_order_item_id':po['items'][0]['id'],'quantity_received':1,'quantity_accepted':1}]},SA); assert s==201,ir
+api('POST',f"/receiving/inspection-reports/{ir['id']}/accept",{'lines':[{'iar_item_id':ir['items'][0]['id'],'item_id':fol['id']}]},200)
 s,d=call('POST',f'/payments/tranches/{tid}/for-payment',{},SA); assert s==200,d
 s,d=call('POST',f'/payments/tranches/{tid}/pay',{'payment_method':'check','payment_reference':f'CHK-{RUN}','amount_paid':float(po['total_amount'])},SA)
 ok('payment waits for the valid permit',s==409 and 'Permit' in json.dumps(d),d)

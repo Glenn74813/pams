@@ -12,6 +12,7 @@ import { useDebounced } from '../../lib/hooks'
 import { Badge } from '../assets/pickers'
 import { RESOLUTION_STATUS, RESOLUTION_TYPES } from '../rfq/labels'
 import { DocumentDownloads } from '../../components/DocumentDownloads'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const typeLabel = (t: string) => RESOLUTION_TYPES.find(([k]) => k === t)?.[1] ?? t
 
@@ -40,14 +41,14 @@ export function ResolutionsTab() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search resolution no. or title" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search resolutions" />
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(RESOLUTION_STATUS).map(([k, [l]]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('manage_bac_resolutions') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>
@@ -156,35 +157,35 @@ function ResolutionForm({ resolution, onClose, onSaved }: { resolution: BacResol
           </div>
           <div className="field">
             <label htmlFor="rs-type">Type *</label>
-            <select id="rs-type" value={type} onChange={(e) => setType(e.target.value)}>
+            <SearchSelect id="rs-type" value={type} onChange={(e) => setType(e.target.value)}>
               {RESOLUTION_TYPES.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="rs-pr">Purchase request{type === 'resolution_to_award' || type === 'award' ? ' *' : ''}</label>
-            <select id="rs-pr" value={pr} onChange={(e) => setPr(e.target.value)}>
+            <SearchSelect id="rs-pr" value={pr} onChange={(e) => setPr(e.target.value)}>
               <option value="">None</option>
               {prs.data?.data.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.pr_number} — {p.purpose}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field span-2">
             <label htmlFor="rs-mt">Adopted at meeting</label>
-            <select id="rs-mt" value={meeting} onChange={(e) => setMeeting(e.target.value)}>
+            <SearchSelect id="rs-mt" value={meeting} onChange={(e) => setMeeting(e.target.value)}>
               <option value="">None</option>
               {meetings.data?.data.filter((m) => m.status !== 'cancelled').map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.meeting_number} — {m.title} ({formatDate(m.meeting_date)})
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <span className="hint">Approval needs this meeting held with a quorum.</span>
           </div>
           <div className="field span-2">

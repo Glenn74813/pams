@@ -12,6 +12,7 @@ import { formatDateTime } from '../../lib/format'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import './audit.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const ACTION_CLASS: Record<string, string> = {
   created: 'st-ok',
@@ -82,30 +83,30 @@ export function AuditPage() {
       <div className="section-header">
         <div className="toolbar audit-filters" style={{ margin: 0 }}>
           <input type="search" placeholder="Search description or user" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
-          <select value={f.action ?? ''} onChange={(e) => set({ action: e.target.value || undefined })} aria-label="Action">
+          <SearchSelect value={f.action ?? ''} onChange={(e) => set({ action: e.target.value || undefined })} aria-label="Action">
             <option value="">Any action</option>
             {options.data?.actions.map((a) => (
               <option key={a} value={a}>
                 {label(a)}
               </option>
             ))}
-          </select>
-          <select value={f.auditable_type ?? ''} onChange={(e) => set({ auditable_type: e.target.value || undefined })} aria-label="Record type">
+          </SearchSelect>
+          <SearchSelect value={f.auditable_type ?? ''} onChange={(e) => set({ auditable_type: e.target.value || undefined })} aria-label="Record type">
             <option value="">Any record</option>
             {options.data?.types.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
             ))}
-          </select>
-          <select value={f.user_id ?? ''} onChange={(e) => set({ user_id: e.target.value ? Number(e.target.value) : undefined })} aria-label="User">
+          </SearchSelect>
+          <SearchSelect value={f.user_id ?? ''} onChange={(e) => set({ user_id: e.target.value ? Number(e.target.value) : undefined })} aria-label="User">
             <option value="">Anyone</option>
             {options.data?.users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           <input type="date" value={f.start_date ?? ''} onChange={(e) => set({ start_date: e.target.value || undefined })} aria-label="From" />
           <input type="date" value={f.end_date ?? ''} onChange={(e) => set({ end_date: e.target.value || undefined })} aria-label="To" />
         </div>

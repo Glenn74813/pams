@@ -16,6 +16,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function PurchaseOrdersPage() {
   const { can } = useAuth()
@@ -46,15 +47,15 @@ export function PurchaseOrdersPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search PO no." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search purchase orders" />
-          <select value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPage(1) }} aria-label="Supplier">
+          <SearchSelect value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPage(1) }} aria-label="Supplier">
             <option value="">All suppliers</option>
             {suppliers.data?.data.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          </SearchSelect>
+          <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
             <option value="">All statuses</option>
             <option value="draft,sent">Awaiting supplier</option>
             <option value="confirmed,partially_received">Awaiting delivery</option>
@@ -63,7 +64,7 @@ export function PurchaseOrdersPage() {
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('edit_procurement') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

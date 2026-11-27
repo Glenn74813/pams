@@ -6,6 +6,7 @@ import { ConfirmDialog, Modal } from '../../components/Modal'
 import { useToast } from '../../components/toast-context'
 import { formatDateTime } from '../../lib/format'
 import { ApiDataTable } from './ApiDataTable'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const AUTH_LABEL: Record<string, string> = {
   none: 'None',
@@ -178,10 +179,10 @@ function ApiForm({ api, onClose, onSaved }: { api: ExternalApi | null; onClose: 
           {input('name', 'Name *', { placeholder: 'e.g. Accounting system (eNGAS)' })}
           <div className="field">
             <label htmlFor="ia-context">Show the records</label>
-            <select id="ia-context" value={f.context} onChange={(e) => set({ context: e.target.value as ExternalApiInput['context'] })}>
+            <SearchSelect id="ia-context" value={f.context} onChange={(e) => set({ context: e.target.value as ExternalApiInput['context'] })}>
               <option value="payable">On each purchase order and contract</option>
               <option value="none">As a list of their own</option>
-            </select>
+            </SearchSelect>
           </div>
           {input('base_url', 'Address of the API *', {
             placeholder: 'https://accounting.agency.gov.ph/api/v1',
@@ -199,13 +200,13 @@ function ApiForm({ api, onClose, onSaved }: { api: ExternalApi | null; onClose: 
           })}
           <div className="field">
             <label htmlFor="ia-auth">Sign-in</label>
-            <select id="ia-auth" value={f.auth_type} onChange={(e) => set({ auth_type: e.target.value as ExternalApiInput['auth_type'] })}>
+            <SearchSelect id="ia-auth" value={f.auth_type} onChange={(e) => set({ auth_type: e.target.value as ExternalApiInput['auth_type'] })}>
               {Object.entries(AUTH_LABEL).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           {f.auth_type === 'header' && input('auth_header', 'Header name *', { placeholder: 'X-API-Key' })}
           {f.auth_type === 'oauth' && input('client_id', 'Client id *', {

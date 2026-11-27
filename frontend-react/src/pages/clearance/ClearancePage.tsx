@@ -13,6 +13,7 @@ import { Badge, PersonSelect } from '../assets/pickers'
 import { STATUS_LABEL } from '../assets/labels'
 import '../inventory/inventory.css'
 import '../assets/assets.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export const PURPOSES: Record<ClearancePurpose, string> = {
   resignation: 'Resignation',
@@ -53,12 +54,12 @@ export function ClearancePage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search name or certificate no." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search clearances" />
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="pending">In progress</option>
             <option value="issued">Cleared</option>
             <option value="cancelled">Cancelled</option>
             <option value="">All</option>
-          </select>
+          </SearchSelect>
         </div>
         {manage && (
           <button className="btn btn-primary" onClick={() => setOpening(true)}>
@@ -147,13 +148,13 @@ function OpenForm({ onClose, onSaved }: { onClose: () => void; onSaved: (c: Clea
           </div>
           <div className="field">
             <label htmlFor="cl-purpose">Reason *</label>
-            <select id="cl-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value as ClearancePurpose)}>
+            <SearchSelect id="cl-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value as ClearancePurpose)}>
               {Object.entries(PURPOSES).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="cl-eff">Effective date</label>

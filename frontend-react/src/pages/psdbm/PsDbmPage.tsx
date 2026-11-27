@@ -15,6 +15,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const STATUS: Record<string, [string, string]> = {
   draft: ['Draft', 'badge-muted'],
@@ -70,14 +71,14 @@ function RequestsTab() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search APR, PR, Virtual Store or DR no." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search requests" />
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="">All statuses</option>
             {Object.entries(STATUS).map(([k, [label]]) => (
               <option key={k} value={k}>
                 {label}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         {can('edit_procurement') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>
@@ -203,14 +204,14 @@ function OrderForm({ order, onClose, onSaved }: { order: PsOrder | null; onClose
               <span className="mono">{order.purchase_request.name}</span>
             </div>
           ) : (
-            <select id="ps-pr" value={prId ?? ''} onChange={(e) => { setPrId(e.target.value ? Number(e.target.value) : null); setLines({}) }} required>
+            <SearchSelect id="ps-pr" value={prId ?? ''} onChange={(e) => { setPrId(e.target.value ? Number(e.target.value) : null); setLines({}) }} required>
               <option value="">{options.data?.data.length ? 'Choose a PR with PS-DBM lines' : 'No approved PR has PS-DBM lines left'}</option>
               {options.data?.data.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.pr_number} — {p.department ?? ''} — {p.purpose ?? ''}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           )}
         </div>
         {prLines.length > 0 && (
@@ -241,20 +242,23 @@ function OrderForm({ order, onClose, onSaved }: { order: PsOrder | null; onClose
                       </td>
                       <td className="num">{formatQty(l.remaining)}</td>
                       <td>
-                        <select value={v.cat} onChange={(e) => set(l.id, { cat: e.target.value, on: true })} aria-label={`Catalogue item for ${l.general_description}`}>
+                        <SearchSelect value={v.cat} onChange={(e) => set(l.id, { cat: e.target.value, on: true })} aria-label={`Catalogue item for ${l.general_description}`}>
                           <option value="">— enter the PS price —</option>
                           {catalogue.data?.data.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.code} · {c.description} ({c.unit}) {formatPeso(c.unit_price)}
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       </td>
                       <td className="num">
                         {cat ? (
-                          formatPeso(cat.unit_price)
+                          <>
+                            {formatPeso(cat.unit_price)}
+                            {l.estimated_unit_cost != null && cat.unit_price > l.estimated_unit_cost && <div className="hint warn">Over the PR estimate</div>}
+                          </>
                         ) : (
-                          <input className="qty-input" type="number" min={0} step="0.01" value={v.price} onChange={(e) => set(l.id, { price: e.target.value, on: true })} aria-label={`PS price of ${l.general_description}`} />
+                          <input className="qty-input" type="number" min={0} max={l.estimated_unit_cost ?? undefined} step="0.01" value={v.price} onChange={(e) => set(l.id, { price: e.target.value, on: true })} aria-label={`PS price of ${l.general_description}`} />
                         )}
                       </td>
                       <td className="num">
@@ -429,13 +433,13 @@ function OrderDetail({ id, onClose, onEdit, onChanged }: { id: number; onClose: 
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="psd-mode">Paid by</label>
-                  <select id="psd-mode" value={f.mode ?? 'lddap_ada'} onChange={(e) => setF({ ...f, mode: e.target.value })}>
+                  <SearchSelect id="psd-mode" value={f.mode ?? 'lddap_ada'} onChange={(e) => setF({ ...f, mode: e.target.value })}>
                     {Object.entries(PAYMENT).map(([k, l]) => (
                       <option key={k} value={k}>
                         {l}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 {field('ref', 'OR / LDDAP-ADA / check no. *')}
                 {field('date', 'Payment date', 'date')}
@@ -455,10 +459,10 @@ function OrderDetail({ id, onClose, onEdit, onChanged }: { id: number; onClose: 
                 {field('date', 'DR date', 'date')}
                 <div className="field">
                   <label htmlFor="psd-dmode">Received by</label>
-                  <select id="psd-dmode" value={f.mode ?? 'pickup'} onChange={(e) => setF({ ...f, mode: e.target.value })}>
+                  <SearchSelect id="psd-dmode" value={f.mode ?? 'pickup'} onChange={(e) => setF({ ...f, mode: e.target.value })}>
                     <option value="pickup">Pick-up at the PS depot</option>
                     <option value="delivery">Delivery by PS</option>
-                  </select>
+                  </SearchSelect>
                 </div>
                 {field('address', 'Delivered to')}
               </div>
@@ -475,13 +479,13 @@ function OrderDetail({ id, onClose, onEdit, onChanged }: { id: number; onClose: 
               <div className="form-grid">
                 <div className="field span-2">
                   <label htmlFor="psd-ground">Ground *</label>
-                  <select id="psd-ground" value={f.ground ?? 'zero_inventory'} onChange={(e) => setF({ ...f, ground: e.target.value })}>
+                  <SearchSelect id="psd-ground" value={f.ground ?? 'zero_inventory'} onChange={(e) => setF({ ...f, ground: e.target.value })}>
                     {Object.entries(PS_RELEASE_GROUNDS).map(([k, g]) => (
                       <option key={k} value={k}>
                         {g.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 {field('ref', `${PS_RELEASE_GROUNDS[(f.ground || 'zero_inventory') as PsReleaseGround].reference}: reference *`)}
                 {field('date', 'Document date', 'date')}

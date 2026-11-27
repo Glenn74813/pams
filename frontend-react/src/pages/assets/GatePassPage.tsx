@@ -16,6 +16,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import './assets.css'
 import { QrSticker } from '../../components/QrLabelSheet'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function GatePassPage() {
   const { can } = useAuth()
@@ -54,12 +55,12 @@ export function GatePassPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search pass no., tag no., person or purpose" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search gate passes" />
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="released">Out</option>
             <option value="overdue">Overdue</option>
             <option value="returned">Returned</option>
             <option value="">All</option>
-          </select>
+          </SearchSelect>
         </div>
         {can('create_gate_pass') && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>
@@ -236,13 +237,13 @@ function CreateForm({ pass, onClose, onSaved }: { pass?: GatePass; onClose: () =
           </div>
           <div className="field">
             <label htmlFor="gp-cond">Condition on release</label>
-            <select id="gp-cond" value={cond} onChange={(e) => setCond(e.target.value)}>
+            <SearchSelect id="gp-cond" value={cond} onChange={(e) => setCond(e.target.value)}>
               {['new', 'excellent', 'good', 'fair', 'poor'].map((c) => (
                 <option key={c} value={c}>
                   {cap(c)}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         </div>
         <div className="modal-footer">
@@ -280,13 +281,13 @@ function ReturnForm({ pass, onClose, onSaved }: { pass: GatePass; onClose: () =>
           </div>
           <div className="field">
             <label htmlFor="gr-cond">Condition *</label>
-            <select id="gr-cond" value={cond} onChange={(e) => setCond(e.target.value)}>
+            <SearchSelect id="gr-cond" value={cond} onChange={(e) => setCond(e.target.value)}>
               {['good', 'fair', 'poor', 'damaged', 'lost'].map((c) => (
                 <option key={c} value={c}>
                   {cap(c)}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           {cond === 'lost' && (
             <div className="alert alert-warning span-2">

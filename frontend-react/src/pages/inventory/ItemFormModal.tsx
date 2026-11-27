@@ -7,6 +7,7 @@ import { Modal } from '../../components/Modal'
 import { formatPeso } from '../../lib/format'
 import { LotFields } from './LotFields'
 import { CLASSIFICATIONS, emptyLot, lotFromStock, lotToInput, type LotDraft } from './model'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   /** The item to edit, with its stock lots loaded; null to create. */
@@ -37,7 +38,6 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
   const categories = useQuery({ queryKey: ['categories'], queryFn: inventoryApi.categories })
   const config = useQuery({ queryKey: ['inventory-config'], queryFn: inventoryApi.config })
   const suppliers = useQuery({ queryKey: ['supplier-options'], queryFn: supplierApi.options })
-  const locations = useQuery({ queryKey: ['locations'], queryFn: inventoryApi.locations })
 
   const sendLots = !editing || editLots
   const save = useMutation({
@@ -98,7 +98,7 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
           </div>
           <div className={'field' + (err('category_id') ? ' invalid' : '')}>
             <label htmlFor="i-cat">Category *</label>
-            <select id="i-cat" value={form.category_id} onChange={set('category_id')} required>
+            <SearchSelect id="i-cat" value={form.category_id} onChange={set('category_id')} required>
               <option value="">Select category</option>
               {parents.map((p) => {
                 const kids = childrenOf(p.id)
@@ -116,7 +116,7 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
                   </option>
                 )
               })}
-            </select>
+            </SearchSelect>
             {categories.data?.length === 0 && <span className="hint">No categories yet — add one on the Categories tab.</span>}
           </div>
           <div className={'field' + (err('unit_of_measure') ? ' invalid' : '')}>
@@ -203,17 +203,21 @@ export function ItemFormModal({ item, onClose, onSaved }: Props) {
             lots.map((lot, i) => (
               <div key={lot.key} className="lot-card">
                 <div className="lot-card-head">
-                  <span>{lot.id ? `Lot #${lot.id}` : `New lot ${i + 1}`}</span>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={() => setLots((l) => l.filter((x) => x.key !== lot.key))}>
-                    Remove
-                  </button>
+                  <span>
+                    {lot.id ? `Lot #${lot.id}` : `New lot ${i + 1}`}
+                    {lot.iar_id != null && <span className="muted small"> · received on an IAR; quantity and cost are fixed</span>}
+                  </span>
+                  {!(lot.iar_id != null && Number(lot.quantity) > 0) && (
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => setLots((l) => l.filter((x) => x.key !== lot.key))}>
+                      Remove
+                    </button>
+                  )}
                 </div>
                 <LotFields
                   idPrefix={`lot-${lot.key}`}
                   lot={lot}
                   onChange={(next) => setLots((l) => l.map((x) => (x.key === lot.key ? next : x)))}
                   suppliers={suppliers.data?.data ?? []}
-                  locations={locations.data ?? []}
                   showReceivedDate
                 />
               </div>

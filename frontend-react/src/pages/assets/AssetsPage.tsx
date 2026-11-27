@@ -17,6 +17,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import './assets.css'
 import { QrLabelSheet } from '../../components/QrLabelSheet'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'register' | 'movements' | 'depreciation'
 
@@ -96,14 +97,14 @@ function Register() {
       </div>
       <div className="toolbar">
         <input type="search" placeholder="Search tag, serial, PAR/ICS no. or item" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search assets" />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <SearchSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">All statuses</option>
           {Object.entries(STATUS_LABEL).map(([k, [label]]) => (
             <option key={k} value={k}>
               {label}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         {can('view_properties') && (
           <button className="btn btn-outline" disabled={!list.data?.data.length} onClick={() => setStickers(list.data!.data.map((a) => a.id))}>
             ▦ QR stickers for this page
@@ -202,12 +203,12 @@ function Movements() {
     <>
       <div className="toolbar">
         <input type="search" placeholder="Search document no., tag no. or reason" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search movements" />
-        <select value={type} onChange={(e) => { setType(e.target.value); setPage(1) }} aria-label="Type">
+        <SearchSelect value={type} onChange={(e) => { setType(e.target.value); setPage(1) }} aria-label="Type">
           <option value="">All</option>
           <option value="transfer">Transfers (PTR)</option>
           <option value="return">Returns</option>
           <option value="reissue">Issues</option>
-        </select>
+        </SearchSelect>
       </div>
       <div className="table-wrap">
         <table className="table">

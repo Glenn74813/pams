@@ -10,6 +10,7 @@ import { formatDate, formatDateTime } from '../../lib/format'
 import { Badge, PersonSelect } from '../assets/pickers'
 import '../inventory/inventory.css'
 import '../assets/assets.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'inbox' | 'outbox' | 'all' | 'verify' | 'cas'
 
@@ -65,13 +66,13 @@ function Requests({ box }: { box: 'inbox' | 'outbox' | 'all' }) {
     <>
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="pending">Waiting</option>
             <option value="signed">Signed</option>
             <option value="declined">Declined</option>
             <option value="cancelled">Cancelled</option>
             <option value="">All</option>
-          </select>
+          </SearchSelect>
         </div>
         <button className="btn btn-primary" onClick={() => setSending(true)}>
           + Send for signing
@@ -279,11 +280,11 @@ function RequestDetail({ id, onClose, onChanged }: { id: number; onClose: () => 
                 </div>
                 <div className="field">
                   <label htmlFor="sg-alg">Algorithm</label>
-                  <select id="sg-alg" value={algorithm} onChange={(e) => setAlgorithm(e.target.value)}>
+                  <SearchSelect id="sg-alg" value={algorithm} onChange={(e) => setAlgorithm(e.target.value)}>
                     {ALGORITHMS.map((a) => (
                       <option key={a}>{a}</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
               </div>
               <div className="modal-footer">

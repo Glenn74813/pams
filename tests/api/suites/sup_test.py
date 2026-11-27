@@ -81,7 +81,7 @@ def approved_pr(lines):
     for _ in range(3): s,d=call('POST',f'/purchase-requests/{pid}/approve-step',{},SA)
     return d
 pr=approved_pr([{'general_description':'Paper','unit':'ream','quantity':10,'estimated_unit_cost':300,'procurement_mode':'Small Value Procurement'}])
-rfq=must(*call('POST','/rfq',{'title':'Paper','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':pr['id'],'deadline':'2026-12-01T10:00:00','items':[{'purchase_request_item_id':pr['items'][0]['id']}]},SA),201)
+rfq=must(*call('POST','/rfq',{'title':'Paper','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':pr['id'],'deadline':(datetime.date.today()+datetime.timedelta(days=10)).isoformat()+'T10:00:00','items':[{'purchase_request_item_id':pr['items'][0]['id']}]},SA),201)
 must(*call('POST',f"/rfq/{rfq['id']}/issue",tok=SA)); it=rfq['items'][0]['id']
 must(*call('POST',f"/rfq/{rfq['id']}/quotations",{'supplier_name':'ZZ Paper Mill','items':[{'rfq_item_id':it,'unit_price':250}]},SA),201)
 must(*call('POST',f"/rfq/{rfq['id']}/quotations",{'supplier_id':S1,'items':[{'rfq_item_id':it,'unit_price':280}]},SA),201)

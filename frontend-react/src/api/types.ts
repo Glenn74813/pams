@@ -125,6 +125,8 @@ export interface StockLot {
   supplier_id: number | null
   supplier: { id: number; name: string } | null
   location: string | null
+  /** Set when the lot was received on an IAR: its quantity and cost follow the delivery. */
+  iar_id: number | null
 }
 
 export interface Item {
@@ -522,6 +524,9 @@ export interface AppLine {
   utilization_rate: number
   status: 'planned' | 'ongoing' | 'completed'
   item: PlanItemRef | null
+  /** The PPMP line this APP line was consolidated from: the most it can be raised to. */
+  ppmp_quantity: number | null
+  ppmp_budget: number | null
 }
 
 /** Low-stock items matched to this year's approved APP lines, grouped by the office that planned them. */

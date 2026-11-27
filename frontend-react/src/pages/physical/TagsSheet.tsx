@@ -6,6 +6,7 @@ import type { CountDetail, CountTag } from '../../api/types'
 import { formatPeso } from '../../lib/format'
 import { Badge } from '../assets/pickers'
 import { CONDITIONS, FINDING } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /** Asset count: scan or type each tag found; whatever is left unchecked is missing when the count closes. */
 export function TagsSheet({ d, onSaved }: { d: CountDetail; onSaved: (d: CountDetail, m: string) => void }) {
@@ -79,14 +80,14 @@ export function TagsSheet({ d, onSaved }: { d: CountDetail; onSaved: (d: CountDe
           </div>
           <div className="field">
             <label htmlFor="sc-cond">Condition seen</label>
-            <select id="sc-cond" value={condition} onChange={(e) => setCondition(e.target.value)}>
+            <SearchSelect id="sc-cond" value={condition} onChange={(e) => setCondition(e.target.value)}>
               <option value="">As on record</option>
               {CONDITIONS.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="sc-loc">Location</label>
@@ -110,14 +111,14 @@ export function TagsSheet({ d, onSaved }: { d: CountDetail; onSaved: (d: CountDe
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Find tag, article or holder" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Find tag" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show">
+          <SearchSelect value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show">
             <option value="all">All tags</option>
             {Object.entries(FINDING).map(([k, [label]]) => (
               <option key={k} value={k}>
                 {label}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
       <div className="table-wrap">

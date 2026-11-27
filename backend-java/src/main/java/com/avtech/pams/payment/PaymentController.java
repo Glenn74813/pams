@@ -293,6 +293,7 @@ public class PaymentController {
         if (!p.payable()) throw ApiException.of(HttpStatus.CONFLICT, p.label() + " is " + p.status() + "; payments are approved once it is in force.");
         User me = current.user();
         if (me.getId().equals(t.createdBy()) && !me.isSuperAdmin()) throw ApiException.forbidden("You scheduled this tranche, so someone else has to approve it for payment.");
+        checkDelivered(p, t);
         String ors = text(in.orsNumber(), 50, "ors_number");
         String dv = text(in.dvNumber(), 50, "dv_number");
         if (ors != null && taken("ors_number", ors, id)) throw ApiException.validation("ors_number", "ORS " + ors + " is already used.");
@@ -442,10 +443,59 @@ public class PaymentController {
         BigDecimal others = jdbc.queryForObject("select coalesce(sum(amount), 0) from payment_tranches where " + owner(p) + " = ? and id <> ?",
                 BigDecimal.class, p.id(), except == null ? -1L : except);
         BigDecimal total = (others == null ? BigDecimal.ZERO : others).add(amount);
-        if (total.compareTo(p.base()) > 0) {
-            BigDecimal room = p.base().subtract(others == null ? BigDecimal.ZERO : others).max(BigDecimal.ZERO);
-            throw ApiException.validation("amount", "The schedule would total ₱" + ProcurementRules.peso(total) + ", over the ₱" + ProcurementRules.peso(p.base())
-                    + " of " + p.label() + "; ₱" + ProcurementRules.peso(room) + " is left to schedule.");
+        BigDecimal prior = releasedOnReplaced(p);
+        BigDecimal base = p.base().subtract(prior);
+        if (total.compareTo(base) > 0) {
+            BigDecimal room = base.subtract(others == null ? BigDecimal.ZERO : others).max(BigDecimal.ZERO);
+            throw ApiException.validation("amount", "The schedule would total ₱" + ProcurementRules.peso(total) + ", over the ₱" + ProcurementRules.peso(base)
+                    + " of " + p.label() + (prior.signum() > 0 ? " (₱" + ProcurementRules.peso(p.base()) + " less ₱" + ProcurementRules.peso(prior)
+                    + " already released on a terminated contract or cancelled PO for the same award)" : "")
+                    + "; ₱" + ProcurementRules.peso(room) + " is left to schedule.");
+        }
+    }
+
+    /**
+     * Money approved or paid on a terminated contract or cancelled PO of the same award. A replacement document
+     * for that award is capped at what is left of it, so the award is never paid twice.
+     */
+    private BigDecimal releasedOnReplaced(Payable p) {
+        String table = "contract".equals(p.type()) ? "contracts" : "purchase_orders";
+        List<Long[]> award = jdbc.query("select rfq_id, bidding_id from " + table + " where id = ?",
+                (rs, i) -> new Long[]{(Long) rs.getObject(1, Long.class), (Long) rs.getObject(2, Long.class)}, p.id());
+        if (award.isEmpty() || award.get(0)[0] == null && award.get(0)[1] == null) return BigDecimal.ZERO;
+        long rfq = award.get(0)[0] == null ? -1L : award.get(0)[0];
+        long bid = award.get(0)[1] == null ? -1L : award.get(0)[1];
+        BigDecimal sum = jdbc.queryForObject("""
+                select coalesce(sum(t.amount), 0) from payment_tranches t
+                left join contracts c on c.id = t.contract_id
+                left join purchase_orders po on po.id = t.purchase_order_id
+                where t.status in ('for_payment', 'paid')
+                  and ((c.id is not null and c.deleted_at is null and c.status = 'terminated' and (c.rfq_id = ? or c.bidding_id = ?))
+                    or (po.id is not null and po.deleted_at is null and po.status = 'cancelled' and (po.rfq_id = ? or po.bidding_id = ?)))""",
+                BigDecimal.class, rfq, bid, rfq, bid);
+        return sum == null ? BigDecimal.ZERO : sum;
+    }
+
+    /**
+     * Goods are paid only for what has been inspected and accepted (IAR): the tranches approved or paid on a PO,
+     * or on a contract with a PO, cannot add up to more than the value of its accepted deliveries.
+     */
+    private void checkDelivered(Payable p, Tranche t) {
+        if (p.poId() == null) return;
+        BigDecimal accepted = jdbc.queryForObject("""
+                select coalesce(sum(ii.quantity_accepted * poi.unit_cost), 0) from iar_items ii
+                join inspection_acceptance_reports r on r.id = ii.inspection_acceptance_report_id
+                join purchase_order_items poi on poi.id = ii.purchase_order_item_id
+                where r.purchase_order_id = ? and r.acceptance_status in ('accepted', 'partially_accepted')""", BigDecimal.class, p.poId());
+        BigDecimal released = jdbc.queryForObject("select coalesce(sum(amount), 0) from payment_tranches where " + owner(p)
+                + " = ? and status in ('for_payment', 'paid') and id <> ?", BigDecimal.class, p.id(), t.id());
+        accepted = (accepted == null ? BigDecimal.ZERO : accepted).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal after = (released == null ? BigDecimal.ZERO : released).add(t.amount());
+        if (after.compareTo(accepted) > 0) {
+            BigDecimal room = accepted.subtract(released == null ? BigDecimal.ZERO : released).max(BigDecimal.ZERO);
+            throw ApiException.validation("amount", "Only ₱" + ProcurementRules.peso(accepted) + " of deliveries have been inspected and accepted on "
+                    + p.label() + ", and ₱" + ProcurementRules.peso(after.subtract(t.amount())) + " is already approved or paid; this tranche of ₱"
+                    + ProcurementRules.peso(t.amount()) + " can be approved once ₱" + ProcurementRules.peso(t.amount().subtract(room)) + " more is accepted.");
         }
     }
 
@@ -486,7 +536,12 @@ public class PaymentController {
     Payable payable(String type, Long id, boolean lock) {
         if (id == null || !List.of("contract", "purchase_order").contains(type)) throw ApiException.validation("type", "Schedule payments on a contract or a purchase order.");
         if ("contract".equals(type)) {
-            if (lock) db.lockRows("contracts", "id = ?", id);
+            if (lock) {
+                // A contract and its PO are one obligation: lock both (always contract first) so they cannot be scheduled at the same time.
+                db.lockRows("contracts", "id = ?", id);
+                Long po = jdbc.query("select purchase_order_id from contracts where id = ?", rs -> rs.next() ? (Long) rs.getObject(1, Long.class) : null, id);
+                if (po != null) db.lockRows("purchase_orders", "id = ?", po);
+            }
             List<Payable> rows = jdbc.query("""
                     select c.id, c.contract_number, c.title, c.status, c.supplier_id, s.name, s.tin, s.address, c.amount, c.purchase_order_id, c.ld_amount
                     from contracts c left join suppliers s on s.id = c.supplier_id
@@ -496,7 +551,11 @@ public class PaymentController {
             if (rows.isEmpty()) throw ApiException.notFound("Contract");
             return rows.get(0);
         }
-        if (lock) db.lockRows("purchase_orders", "id = ?", id);
+        if (lock) {
+            List<Long> linked = jdbc.queryForList("select id from contracts where purchase_order_id = ? and deleted_at is null and status <> 'terminated' order by id", Long.class, id);
+            for (Long c : linked) db.lockRows("contracts", "id = ?", c);
+            db.lockRows("purchase_orders", "id = ?", id);
+        }
         List<Payable> rows = jdbc.query("""
                 select po.id, po.po_number, coalesce((select r.title from rfqs r where r.id = po.rfq_id), (select b.title from biddings b where b.id = po.bidding_id)),
                        po.status, po.supplier_id, s.name, s.tin, s.address, po.total_amount,
@@ -554,7 +613,7 @@ public class PaymentController {
         BigDecimal ldDone = ldDeducted(p);
         boolean manage = current.any("manage_payments");
         return new ScheduleView(p.type(), p.id(), p.number(), p.title(), p.status(), new Ref(p.supplierId(), p.supplier()), p.base(), scheduled,
-                p.base().subtract(scheduled), paid, released, scheduled.subtract(paid), (int) views.stream().filter(TrancheView::overdue).count(),
+                p.base().subtract(releasedOnReplaced(p)).subtract(scheduled).max(BigDecimal.ZERO), paid, released, scheduled.subtract(paid), (int) views.stream().filter(TrancheView::overdue).count(),
                 p.ldAssessed(), ldDone, p.ldAssessed().subtract(ldDone).max(BigDecimal.ZERO), linkedNotice(p), manage,
                 manage && p.schedulable() && linkedNotice(p) == null, views);
     }

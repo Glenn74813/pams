@@ -10,6 +10,7 @@ import { useDebounced } from '../../lib/hooks'
 import { formatDate, formatDateTime, formatPeso, today } from '../../lib/format'
 import { MONTHS } from './labels'
 import { ExportButton, PreviewTable, type Column } from './shared'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function InventoryReport() {
   const opts = useQuery({ queryKey: ['report-options'], queryFn: reportOptionsApi.options })
@@ -25,23 +26,23 @@ export function InventoryReport() {
       <div className="toolbar">
         <div className="field">
           <label htmlFor="ir-cat">Category</label>
-          <select id="ir-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <SearchSelect id="ir-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">All Categories</option>
             {opts.data?.categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="ir-status">Status</label>
-          <select id="ir-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <SearchSelect id="ir-status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All Statuses</option>
             <option value="in_stock">In Stock</option>
             <option value="low_stock">Low Stock</option>
             <option value="out_of_stock">Out of Stock</option>
-          </select>
+          </SearchSelect>
         </div>
         <button className="btn btn-secondary" onClick={() => window.print()} disabled={!q.data}>
           🖨 Print
@@ -146,21 +147,21 @@ export function RsmiReport() {
       <div className="toolbar">
         <div className="field">
           <label htmlFor="rsmi-y">Year</label>
-          <select id="rsmi-y" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <SearchSelect id="rsmi-y" value={year} onChange={(e) => setYear(Number(e.target.value))}>
             {years.map((y) => (
               <option key={y}>{y}</option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="rsmi-m">Month</label>
-          <select id="rsmi-m" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+          <SearchSelect id="rsmi-m" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
             {MONTHS.map((m, i) => (
               <option key={m} value={i + 1}>
                 {m}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
         <button className="btn btn-secondary" disabled={gen.isPending} onClick={() => gen.mutate()}>
           {gen.isPending ? 'Generating…' : 'Generate RSMI'}
@@ -244,14 +245,14 @@ export function RisReport() {
     <>
       <div className="toolbar">
         <input type="search" placeholder="Search request number…" value={search} onChange={(e) => (setSearch(e.target.value), setPage(1))} aria-label="Search" />
-        <select value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} aria-label="Status">
+        <SearchSelect value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} aria-label="Status">
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
           <option value="partially_fulfilled">Partially Fulfilled</option>
           <option value="rejected">Rejected</option>
           <option value="fulfilled">Fulfilled</option>
-        </select>
+        </SearchSelect>
       </div>
       {q.data && q.data.data.length === 0 && <p className="muted">No requests found.</p>}
       {q.data && q.data.data.length > 0 && (
@@ -324,11 +325,11 @@ export function RpciReport() {
       <div className="toolbar">
         <div className="field">
           <label htmlFor="rpci-type">Inventory Type</label>
-          <select id="rpci-type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect id="rpci-type" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All (excluding PPE)</option>
             <option value="consumable">Consumable</option>
             <option value="semi_expandable">Semi-Expendable</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="rpci-date">As At Date</label>
@@ -350,13 +351,13 @@ export function AgingReport() {
       <div className="toolbar">
         <div className="field">
           <label htmlFor="aging-days">Slow-moving after (days without issue)</label>
-          <select id="aging-days" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <SearchSelect id="aging-days" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {[90, 180, 365].map((n) => (
               <option key={n} value={n}>
                 {n} days
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
       {d && (

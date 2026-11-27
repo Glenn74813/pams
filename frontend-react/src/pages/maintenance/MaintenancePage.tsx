@@ -12,6 +12,7 @@ import { Badge } from '../assets/pickers'
 import { CompleteForm, MaintenanceForm, MAINTENANCE_STATUS, MAINTENANCE_TYPE } from './MaintenanceForms'
 import '../inventory/inventory.css'
 import '../assets/assets.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 /** Asset maintenance (TOR 1.4.5): what is due, overdue and done, and what it cost. */
 export function MaintenancePage() {
@@ -71,14 +72,14 @@ export function MaintenancePage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search tag no., item or work" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} aria-label="Search maintenance" />
-          <select value={view} onChange={(e) => { setView(e.target.value); setPage(1) }} aria-label="Show">
+          <SearchSelect value={view} onChange={(e) => { setView(e.target.value); setPage(1) }} aria-label="Show">
             <option value="open">Scheduled</option>
             <option value="overdue">Overdue</option>
             <option value="upcoming">Due in 30 days</option>
             <option value="done">Done</option>
             <option value="cancelled">Cancelled</option>
             <option value="">All</option>
-          </select>
+          </SearchSelect>
         </div>
         {manage && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>

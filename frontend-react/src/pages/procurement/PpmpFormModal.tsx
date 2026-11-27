@@ -9,6 +9,7 @@ import { formatPeso } from '../../lib/format'
 import { fiscalYears, thisYear } from './labels'
 import { LineEditor } from './LineEditor'
 import { blankLine, lineTotal, newKey, toInput, type EditLine } from './lines'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   ppmp: Ppmp | null
@@ -77,13 +78,13 @@ export function PpmpFormModal({ ppmp, options, onClose, onSaved }: Props) {
           <div className="field">
             <label htmlFor="pp-dept">Department *</label>
             {agencyWide && !editing ? (
-              <select id="pp-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
+              <SearchSelect id="pp-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
                 {departments.data?.data.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             ) : (
               <div className="readonly">{ppmp?.department.name ?? user?.department?.name}</div>
             )}
@@ -93,11 +94,11 @@ export function PpmpFormModal({ ppmp, options, onClose, onSaved }: Props) {
             {editing ? (
               <div className="readonly">{ppmp.fiscal_year}</div>
             ) : (
-              <select id="pp-year" value={year} onChange={(e) => setYear(e.target.value)}>
+              <SearchSelect id="pp-year" value={year} onChange={(e) => setYear(e.target.value)}>
                 {fiscalYears().map((y) => (
                   <option key={y}>{y}</option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
           </div>
           <div className="field">

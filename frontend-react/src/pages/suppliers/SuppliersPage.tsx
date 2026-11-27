@@ -12,6 +12,7 @@ import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import '../assets/assets.css'
 import '../procurement/procurement.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function SuppliersPage() {
   const { can } = useAuth()
@@ -47,13 +48,13 @@ export function SuppliersPage() {
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
           <input type="search" placeholder="Search name, code, TIN or contact" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search suppliers" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter">
+          <SearchSelect value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter">
             <option value="active">Active</option>
             <option value="eligible">Eligible</option>
             <option value="unverified">Not verified</option>
             <option value="inactive">Inactive</option>
             <option value="all">All</option>
-          </select>
+          </SearchSelect>
         </div>
         {can('create_suppliers') && (
           <button className="btn btn-primary" onClick={() => setForm('new')}>

@@ -6,6 +6,7 @@ import { useDebounced } from '../../lib/hooks'
 import { formatDateTime } from '../../lib/format'
 import '../inventory/inventory.css'
 import '../audit/audit.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'online' | 'stock' | 'logins'
 
@@ -99,14 +100,14 @@ function StockMovements() {
     <>
       <div className="toolbar audit-filters">
         <input type="search" placeholder="Item, notes or person" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
-        <select value={action} onChange={(e) => setAction(e.target.value)} aria-label="Movement">
+        <SearchSelect value={action} onChange={(e) => setAction(e.target.value)} aria-label="Movement">
           <option value="">Any movement</option>
           {actions.data?.map((a) => (
             <option key={a} value={a}>
               {a.replace(/_/g, ' ')}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
         <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
       </div>
@@ -177,11 +178,11 @@ function SignIns() {
     <>
       <div className="toolbar audit-filters">
         <input type="search" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" />
-        <select value={outcome} onChange={(e) => setOutcome(e.target.value)} aria-label="Outcome">
+        <SearchSelect value={outcome} onChange={(e) => setOutcome(e.target.value)} aria-label="Outcome">
           <option value="">Any outcome</option>
           <option value="true">Successful</option>
           <option value="false">Failed</option>
-        </select>
+        </SearchSelect>
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
         <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
       </div>

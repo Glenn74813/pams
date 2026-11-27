@@ -87,10 +87,15 @@ public class Db {
     /** A lock on a name held until the transaction ends (serialises number generation and similar). */
     public void namedLock(String name) {
         if (sqlServer) {
-            jdbc.queryForObject("""
+            Integer r = jdbc.queryForObject("""
                     declare @r int;
                     exec @r = sp_getapplock @Resource = ?, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000;
                     select @r""", Integer.class, name);
+            // -1 timeout, -2 cancelled, -3 deadlock: the lock was not granted, and carrying on would skip the check it guards.
+            // (-999 means no transaction is open, where there is nothing to serialise.)
+            if (r != null && r < 0 && r != -999) {
+                throw ApiException.of(org.springframework.http.HttpStatus.CONFLICT, "Someone else is saving the same record. Try again in a moment.");
+            }
         } else {
             jdbc.queryForList("select pg_advisory_xact_lock(hashtext(?))", name);
         }

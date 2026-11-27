@@ -12,6 +12,7 @@ import { formatDate, formatQty } from '../../lib/format'
 import { useDebounced } from '../../lib/hooks'
 import '../inventory/inventory.css'
 import './issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const STATUS: Record<string, [string, string]> = {
   issued: ['With holder', 'st-pending'],
@@ -265,20 +266,20 @@ function LossReport({ issue, onClose }: { issue: SemiExpendableIssue; onClose: (
       <div className="form-grid">
         <div className="field">
           <label htmlFor="ls-status">Status *</label>
-          <select id="ls-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <SearchSelect id="ls-status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="lost">Lost</option>
             <option value="stolen">Stolen</option>
             <option value="damaged">Damaged</option>
             <option value="destroyed">Destroyed</option>
-          </select>
+          </SearchSelect>
         </div>
         <div className="field">
           <label htmlFor="ls-police">Police notified</label>
-          <select id="ls-police" value={police} onChange={(e) => setPolice(e.target.value as '' | 'yes' | 'no')}>
+          <SearchSelect id="ls-police" value={police} onChange={(e) => setPolice(e.target.value as '' | 'yes' | 'no')}>
             <option value="">Not stated</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
-          </select>
+          </SearchSelect>
         </div>
         {police === 'yes' && (
           <div className="field span-2">

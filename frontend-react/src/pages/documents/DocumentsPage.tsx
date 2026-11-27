@@ -13,6 +13,7 @@ import { UploadModal } from './UploadModal'
 import { DOC_TYPE, OWNER_LABEL } from './labels'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function DocumentsPage() {
   const { can } = useAuth()
@@ -75,19 +76,19 @@ export function DocumentsPage() {
           }}
           aria-label="Search documents"
         />
-        <select value={type} onChange={(e) => (setType(e.target.value), setPage(1))} aria-label="Type">
+        <SearchSelect value={type} onChange={(e) => (setType(e.target.value), setPage(1))} aria-label="Type">
           <option value="">All types</option>
           {Object.entries(DOC_TYPE).map(([k, l]) => (
             <option key={k} value={k}>
               {l}
             </option>
           ))}
-        </select>
-        <select value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} aria-label="Status">
+        </SearchSelect>
+        <SearchSelect value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} aria-label="Status">
           <option value="active">Active</option>
           <option value="archived">Archived</option>
           <option value="">All</option>
-        </select>
+        </SearchSelect>
       </div>
       {q.isLoading && <div className="page-loading">Loading…</div>}
       {q.data && q.data.data.length === 0 && <p className="muted">No documents found.</p>}

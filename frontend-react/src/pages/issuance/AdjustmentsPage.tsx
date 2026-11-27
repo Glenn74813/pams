@@ -12,6 +12,7 @@ import { formatDate, formatPeso, formatQty } from '../../lib/format'
 import { AdjustmentStatusBadge } from './badges'
 import '../inventory/inventory.css'
 import './issuance.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function AdjustmentsPage() {
   const { can } = useAuth()
@@ -57,12 +58,12 @@ export function AdjustmentsPage() {
       </p>
       <div className="section-header">
         <div className="toolbar" style={{ margin: 0 }}>
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
+          <SearchSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Status">
             <option value="pending">Pending approval</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
             <option value="">All</option>
-          </select>
+          </SearchSelect>
         </div>
         {can('create_adjustments') && (
           <button className="btn btn-primary" onClick={() => setCreating(true)}>
@@ -228,10 +229,10 @@ function AdjustmentForm({ onClose, onSaved }: { onClose: () => void; onSaved: (a
         <div className="form-grid">
           <div className="field">
             <label htmlFor="adj-type">Change *</label>
-            <select id="adj-type" value={type} onChange={(e) => setType(e.target.value as 'increase' | 'decrease')}>
+            <SearchSelect id="adj-type" value={type} onChange={(e) => setType(e.target.value as 'increase' | 'decrease')}>
               <option value="decrease">Decrease (shortage, damage, loss)</option>
               <option value="increase">Increase (overage, found)</option>
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="adj-qty">Quantity *</label>

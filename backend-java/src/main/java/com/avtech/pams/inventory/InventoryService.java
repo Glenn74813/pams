@@ -64,7 +64,7 @@ public class InventoryService {
 
     public record LotInput(Long id, String brandName, String specifications, String warranty, Integer warrantyMonths,
                            Integer quantity, BigDecimal unitCost, Long supplierId, String location, String lotNumber,
-                           LocalDate expirationDate, LocalDate receivedDate) {
+                           LocalDate expirationDate, LocalDate receivedDate, Integer originalQuantity) {
     }
 
     public record ItemInput(String code, String name, String description, Long categoryId, String unitOfMeasure,
@@ -229,9 +229,12 @@ public class InventoryService {
         String to = in.toLocation() == null ? "" : in.toLocation().trim();
         if (to.isEmpty()) throw ApiException.validation("to_location", "Enter the destination location.");
 
-        Stock source = stocks.findById(in.stockId()).orElseThrow(() -> ApiException.validation("stock_id", "That lot no longer exists."));
-        Item item = items.lockById(source.getItemId()).orElseThrow(() -> ApiException.notFound("Item"));
-        source = stocks.findById(in.stockId()).orElseThrow();
+        // Lock the item before loading the lot, so the quantity checked is not a copy read before another movement committed.
+        Long itemId = jdbc.query("select item_id from stocks where id = ?", rs -> rs.next() ? rs.getLong(1) : null, in.stockId());
+        if (itemId == null) throw ApiException.validation("stock_id", "That lot no longer exists.");
+        Item item = items.lockById(itemId).orElseThrow(() -> ApiException.notFound("Item"));
+        Stock source = stocks.findById(in.stockId()).filter(x -> x.getItemId().equals(itemId))
+                .orElseThrow(() -> ApiException.validation("stock_id", "That lot no longer exists."));
         int qty = in.quantity();
         if (qty > source.getQuantity()) {
             throw ApiException.validation("quantity", "Transfer (" + qty + ") exceeds the lot's on-hand quantity (" + source.getQuantity() + ").");
@@ -272,6 +275,19 @@ public class InventoryService {
             int qty = l.quantity() == null ? 0 : l.quantity();
             Stock s = l.id() == null ? null : byId.get(l.id());
             if (s != null) {
+                // The form was opened on an older quantity: saving it would undo issues, assets or transfers made since.
+                if (l.originalQuantity() != null && l.originalQuantity() != s.getQuantity()) {
+                    throw ApiException.of(HttpStatus.CONFLICT, "Lot " + lotName(s) + " changed while the form was open (now " + s.getQuantity()
+                            + " on hand). Reopen the item and try again.");
+                }
+                // A delivered lot is capped by its IAR: its quantity and cost follow the delivery, not the item form.
+                if (s.getIarId() != null && qty != s.getQuantity()) {
+                    throw ApiException.validation("stock_entries", "Lot " + lotName(s) + " was received on an IAR, so its quantity (" + s.getQuantity()
+                            + ") cannot be edited here. Correct it with a stock adjustment.");
+                }
+                if (s.getIarId() != null && l.unitCost() != null && l.unitCost().compareTo(s.getUnitCost()) != 0) {
+                    throw ApiException.validation("stock_entries", "Lot " + lotName(s) + " was received on an IAR, so its unit cost follows the purchase order.");
+                }
                 delta += qty - s.getQuantity();
                 copyLot(s, l);
                 kept.add(s.getId());
@@ -283,6 +299,10 @@ public class InventoryService {
         }
         for (Stock s : existing) {
             if (!kept.contains(s.getId())) {
+                if (s.getIarId() != null && s.getQuantity() > 0) {
+                    throw ApiException.validation("stock_entries", "Lot " + lotName(s) + " was received on an IAR and still has " + s.getQuantity()
+                            + " on hand, so it cannot be removed here. Use a stock adjustment or disposal.");
+                }
                 delta -= s.getQuantity();
                 stocks.delete(s);
             }
@@ -350,6 +370,10 @@ public class InventoryService {
             if (in.usefulLifeYears() < 0 || in.usefulLifeYears() > 50) throw ApiException.validation("useful_life_years", "The estimated useful life is 1 to 50 years.");
             item.setUsefulLifeYears(in.usefulLifeYears() == 0 ? null : in.usefulLifeYears());
         }
+    }
+
+    private static String lotName(Stock s) {
+        return s.getLotNumber() == null || s.getLotNumber().isBlank() ? "#" + s.getId() : s.getLotNumber();
     }
 
     private void validateLot(LotInput l) {

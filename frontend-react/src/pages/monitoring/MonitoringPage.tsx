@@ -13,6 +13,7 @@ import { WATCH_KINDS, pageFor } from '../../lib/links'
 import '../inventory/inventory.css'
 import '../issuance/issuance.css'
 import './monitoring.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 type Tab = 'stock' | 'reorder' | 'trends' | 'procurement' | 'alerts'
 
@@ -144,14 +145,14 @@ function StockTab({ reorderOnly }: { reorderOnly: boolean }) {
 
       <div className="toolbar">
         <input type="search" placeholder="Search name or code…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search items" />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+        <SearchSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
           <option value="">All categories</option>
           {d.categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         {reorderOnly && (
           <button className="btn btn-primary" onClick={() => setPrinting(true)} disabled={!rows?.length}>
             🖨 Print re-order report
@@ -322,11 +323,11 @@ function TrendsTab() {
   return (
     <>
       <div className="toolbar">
-        <select value={months} onChange={(e) => setMonths(Number(e.target.value))} aria-label="Period">
+        <SearchSelect value={months} onChange={(e) => setMonths(Number(e.target.value))} aria-label="Period">
           <option value={3}>Last 3 months</option>
           <option value={6}>Last 6 months</option>
           <option value={12}>Last 12 months</option>
-        </select>
+        </SearchSelect>
       </div>
       {q.isLoading ? <div className="page-loading">Loading…</div> : <TrendChart rows={rows} />}
       <div className="table-wrap">
@@ -436,14 +437,14 @@ function ProcurementTab() {
         </div>
       </div>
       <div className="toolbar">
-        <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of deadline">
+        <SearchSelect value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of deadline">
           <option value="">All deadlines</option>
           {Object.entries(WATCH_KINDS).map(([k, l]) => (
             <option key={k} value={k}>
               {l} ({byKind[k] ?? 0})
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <p className="muted small">
         Bidding stages against the RA 12009 maximum periods, quotation deadlines, PO deliveries, contract deliveries accruing liquidated damages, contracts

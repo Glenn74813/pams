@@ -168,7 +168,8 @@ public class AwardSupport {
      * purchase request, not already backing another award (other than this RFQ or bidding).
      */
     public BacResolution resolution(Long resolutionId, Long purchaseRequestId, Long exceptRfq, Long exceptBidding) {
-        BacResolution res = resolutions.findLive(resolutionId == null ? -1L : resolutionId)
+        // Locked, so two awards saved at once cannot both cite the same resolution.
+        BacResolution res = resolutions.lockById(resolutionId == null ? -1L : resolutionId)
                 .orElseThrow(() -> ApiException.validation("bac_resolution_id", "Cite the approved BAC resolution recommending this award."));
         if (!BacResolution.APPROVED.equals(res.getStatus())) throw ApiException.validation("bac_resolution_id", res.getResolutionNumber() + " is not approved.");
         if (!BacResolution.AWARD_TYPES.contains(res.getType())) throw ApiException.validation("bac_resolution_id", res.getResolutionNumber() + " is not a resolution recommending an award.");

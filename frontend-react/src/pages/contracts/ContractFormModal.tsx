@@ -6,6 +6,7 @@ import type { Contract } from '../../api/types'
 import { Modal } from '../../components/Modal'
 import { formatDate, formatPeso, today } from '../../lib/format'
 import { CONTRACT_TYPES } from './labels'
+import { SearchSelect } from '../../components/SearchSelect'
 
 interface Props {
   contract: Contract | null
@@ -72,7 +73,7 @@ export function ContractFormModal({ contract, onClose, onSaved }: Props) {
                 {contract.source?.name} · {contract.supplier.name} · {formatPeso(contract.amount)}
               </div>
             ) : (
-              <select id="ct-src" value={key} onChange={(e) => choose(e.target.value)} required>
+              <SearchSelect id="ct-src" value={key} onChange={(e) => choose(e.target.value)} required>
                 <option value="">{sources.isPending ? 'Loading…' : sources.data?.data.length ? 'Choose' : 'No awards with a Notice of Award waiting for a contract'}</option>
                 {sources.data?.data.map((s) => (
                   <option key={`${s.type}:${s.id}`} value={`${s.type}:${s.id}`}>
@@ -80,7 +81,7 @@ export function ContractFormModal({ contract, onClose, onSaved }: Props) {
                     {s.purchase_order ? ` (${s.purchase_order.name})` : ''}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
             {src?.ntp_date && <span className="hint">Notice to Proceed {formatDate(src.ntp_date)}.</span>}
           </div>
@@ -90,11 +91,11 @@ export function ContractFormModal({ contract, onClose, onSaved }: Props) {
           </div>
           <div className="field">
             <label htmlFor="ct-type">Type *</label>
-            <select id="ct-type" value={type} onChange={(e) => setType(e.target.value)}>
+            <SearchSelect id="ct-type" value={type} onChange={(e) => setType(e.target.value)}>
               {CONTRACT_TYPES.map((t) => (
                 <option key={t}>{t}</option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="field">
             <label htmlFor="ct-start">Effective from</label>

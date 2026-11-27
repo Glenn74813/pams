@@ -8,6 +8,7 @@ import { ConfirmDialog, Modal } from '../../components/Modal'
 import { formatDate, formatPeso, today } from '../../lib/format'
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import './suppliers.css'
+import { SearchSelect } from '../../components/SearchSelect'
 
 const DOC_TYPES = [
   'PhilGEPS Certificate of Registration (Platinum)',
@@ -294,11 +295,11 @@ function DocumentsPanel({ s, edit, remove, onOk, onError }: PanelProps & { edit:
       </div>
       {edit && (
         <div className="toolbar sd-form">
-          <select aria-label="Document type" value={type} onChange={(e) => setType(e.target.value)}>
+          <SearchSelect aria-label="Document type" value={type} onChange={(e) => setType(e.target.value)}>
             {DOC_TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </SearchSelect>
           <input aria-label="Reference number" placeholder="Reference no." value={ref} onChange={(e) => setRef(e.target.value)} />
           <input aria-label="Issued on" type="date" max={today()} value={issued} onChange={(e) => setIssued(e.target.value)} />
           <input aria-label="Expires on" type="date" min={issued} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
@@ -354,14 +355,14 @@ function RatingsPanel({ s, rate, onOk, onError }: PanelProps & { rate: boolean }
   const sel = (key: 'delivery' | 'quality' | 'timeliness' | 'compliance' | 'after_sales', label: string, optional?: boolean) => (
     <div className="field" key={key}>
       <label htmlFor={`rt-${key}`}>{label}</label>
-      <select id={`rt-${key}`} value={r[key]} onChange={(e) => setR({ ...r, [key]: e.target.value })}>
+      <SearchSelect id={`rt-${key}`} value={r[key]} onChange={(e) => setR({ ...r, [key]: e.target.value })}>
         {optional && <option value="">—</option>}
         {[5, 4, 3, 2, 1].map((n) => (
           <option key={n} value={n}>
             {n}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </div>
   )
   return (
@@ -470,10 +471,10 @@ function SanctionsPanel({ s, edit, onOk, onError }: PanelProps & { edit: boolean
           <div className="form-grid three">
             <div className="field">
               <label htmlFor="sn-type">Sanction</label>
-              <select id="sn-type" value={type} onChange={(e) => setType(e.target.value)}>
+              <SearchSelect id="sn-type" value={type} onChange={(e) => setType(e.target.value)}>
                 <option>Suspension</option>
                 <option>Blacklist</option>
-              </select>
+              </SearchSelect>
             </div>
             <div className="field">
               <label htmlFor="sn-ref">Order / reference</label>

@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 import { supplierApi, type SupplierInput } from '../../api/endpoints'
 import type { Supplier } from '../../api/types'
 import { Modal } from '../../components/Modal'
+import { SearchSelect } from '../../components/SearchSelect'
 
 export function SupplierFormModal({ supplier, onClose, onSaved }: { supplier: Supplier | null; onClose: () => void; onSaved: (s: Supplier, m: string) => void }) {
   const editing = supplier !== null
@@ -65,12 +66,12 @@ export function SupplierFormModal({ supplier, onClose, onSaved }: { supplier: Su
           </div>
           <div className="field">
             <label htmlFor="sp-kind">Kind</label>
-            <select id="sp-kind" value={f.supplier_kind ?? 'business'} onChange={(e) => set({ supplier_kind: e.target.value })}>
+            <SearchSelect id="sp-kind" value={f.supplier_kind ?? 'business'} onChange={(e) => set({ supplier_kind: e.target.value })}>
               <option value="business">Business</option>
               <option value="government">Government agency</option>
               <option value="individual">Individual</option>
               <option value="artist">Artist not engaged in business</option>
-            </select>
+            </SearchSelect>
           </div>
           <label className="checkbox-line">
             <input type="checkbox" checked={!!f.is_msme} onChange={(e) => set({ is_msme: e.target.checked })} /> MSME
