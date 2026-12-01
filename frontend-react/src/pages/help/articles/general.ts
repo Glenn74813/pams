@@ -104,7 +104,7 @@ export const notificationsArticle: Article = {
   slug: 'notifications',
   title: 'Notifications',
   area: 'general',
-  keywords: ['bell', 'alerts', 'unread', 'reminders', 'deadlines'],
+  keywords: ['bell', 'alerts', 'unread', 'reminders', 'deadlines', 'email'],
   summary: 'The bell in the top bar tells you when something needs your action or concerns you, plus daily alerts for stock and deadlines.',
   sections: [
     who('Everyone. You receive a notification when your role holds the permission for the next step, or when the record is yours. You are not notified of your own actions.'),
@@ -117,6 +117,11 @@ export const notificationsArticle: Article = {
         'Click a notification to open the related page; it is marked read. **Mark all read** clears the count.',
       ),
       p('Read notifications older than 30 days are deleted every Sunday.'),
+    ),
+    sec(
+      'email',
+      'By email',
+      p('When the administrator has turned email on (Settings → Email), every notification also arrives by email at your account\'s address, with a link to the page in PAMS. To stop them, untick **Email me my notifications** under **Settings → My account**; the bell keeps working.'),
     ),
     sec(
       'events',

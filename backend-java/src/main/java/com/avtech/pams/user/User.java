@@ -47,6 +47,13 @@ public class User extends Timestamped {
     @Column(name = "two_factor_enabled", nullable = false)
     private boolean twoFactorEnabled;
 
+    /** Notifications are also emailed to this person (Settings → My account). */
+    @Column(name = "email_notifications", nullable = false)
+    private boolean emailNotifications = true;
+
+    public boolean isEmailNotifications() { return emailNotifications; }
+    public void setEmailNotifications(boolean emailNotifications) { this.emailNotifications = emailNotifications; }
+
     @Column(name = "password_changed_at")
     private LocalDateTime passwordChangedAt;
 

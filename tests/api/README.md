@@ -21,13 +21,13 @@ ports (5432, 8095, 8096) and the SQL Server database `pams`.
 
    ```bash
    cd backend-java
-   export PAMS_SECURITY_LOGIN_REQUESTS_PER_MINUTE=100000 PAMS_INTEGRATIONS_ALLOWED_HOSTS=127.0.0.1:18765
+   export PAMS_SECURITY_LOGIN_REQUESTS_PER_MINUTE=100000 PAMS_INTEGRATIONS_ALLOWED_HOSTS=127.0.0.1:18765 PAMS_MAIL_POLL_MS=1000
    DB_URL=jdbc:postgresql://127.0.0.1:55432/inventory SERVER_PORT=8097 PAMS_STORAGE_DIR=/tmp/pams-test-pg ./mvnw -q spring-boot:run
    ```
 
    ```bash
    cd backend-java
-   export PAMS_SECURITY_LOGIN_REQUESTS_PER_MINUTE=100000 PAMS_INTEGRATIONS_ALLOWED_HOSTS=127.0.0.1:18765
+   export PAMS_SECURITY_LOGIN_REQUESTS_PER_MINUTE=100000 PAMS_INTEGRATIONS_ALLOWED_HOSTS=127.0.0.1:18765 PAMS_MAIL_POLL_MS=1000
    MSSQL_URL="jdbc:sqlserver://127.0.0.1:14330;databaseName=pams_test;encrypt=true;trustServerCertificate=true;sendTimeAsDatetime=false" \
      SPRING_PROFILES_ACTIVE=sqlserver SERVER_PORT=18099 PAMS_STORAGE_DIR=/tmp/pams-test-mssql ./mvnw -q spring-boot:run
    ```
@@ -50,6 +50,7 @@ ports (5432, 8095, 8096) and the SQL Server database `pams`.
 | `rfq_test` | RFQs, quotations, awards, NOA and NTP, the BAC |
 | `bid_test` | Competitive Bidding: invitation, opening, evaluation, post-qualification, award |
 | `po_test` | Purchase orders from awards, IARs and deliveries |
+| `mail_test` | Email: SMTP settings, test email, notifications through the outbox, opt-out, retries, RFQs emailed to suppliers (runs its own SMTP server on 127.0.0.1:18766/18768; start the backends with `PAMS_MAIL_POLL_MS=1000`) |
 | `quickwins_test` | Invoice and OR numbers, password history, voided PAR/ICS, job orders, PR type, PR monitoring, disregarded PRs, category and NGAS reports, COA RFI |
 | `caps_test` | Caps: variation orders, payments against accepted deliveries, IAR lots, assets per lot, transfers, replaced contracts, PO lines vs ABC |
 | `con_test` | Contracts, amendments, securities, liquidated damages |

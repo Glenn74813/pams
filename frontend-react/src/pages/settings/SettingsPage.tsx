@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { AccountTab } from './AccountTab'
 import { AgencyTab } from './AgencyTab'
 import { DataTab } from './DataTab'
+import { EmailTab } from './EmailTab'
 import { IntegrationsTab } from '../integrations/IntegrationsTab'
 import { LocationsTab } from './LocationsTab'
 import { SignatoriesTab } from './SignatoriesTab'
@@ -10,7 +11,7 @@ import { SystemTab } from './SystemTab'
 import '../inventory/inventory.css'
 import './settings.css'
 
-type Tab = 'account' | 'agency' | 'signatories' | 'locations' | 'system' | 'data' | 'integrations'
+type Tab = 'account' | 'agency' | 'signatories' | 'locations' | 'system' | 'email' | 'data' | 'integrations'
 
 export function SettingsPage() {
   const { can } = useAuth()
@@ -20,6 +21,7 @@ export function SettingsPage() {
     ['signatories', 'Signatories', can('view_settings', 'edit_settings', 'manage_signatories')],
     ['locations', 'Locations', can('view_settings', 'edit_settings', 'view_properties')],
     ['system', 'System', can('view_settings', 'edit_settings', 'manage_system_settings')],
+    ['email', 'Email', can('edit_settings', 'manage_system_settings')],
     ['data', 'Data import/export', can('manage_system_settings')],
     ['integrations', 'Integrations', can('edit_settings', 'manage_system_settings')],
   ]
@@ -42,6 +44,7 @@ export function SettingsPage() {
       {tab === 'signatories' && <SignatoriesTab />}
       {tab === 'locations' && <LocationsTab />}
       {tab === 'system' && <SystemTab />}
+      {tab === 'email' && <EmailTab />}
       {tab === 'data' && <DataTab />}
       {tab === 'integrations' && <IntegrationsTab />}
     </div>

@@ -247,6 +247,7 @@ export const procurementArticles: Article[] = [
           'Tick the lines to include and set **Quantity** and **ABC / unit** (not more than the PR unit cost).',
           'Choose when **Supplier documents are submitted**: with the offer, during evaluation or before the Notice of Award. Direct Contracting, SVP and most Negotiated grounds need this to be issued.',
           'Click **Save draft**, then **Issue to suppliers** when ready. The deadline must still be in the future.',
+          'To send it by email, open the issued RFQ, click **✉ Email RFQ to suppliers**, tick the suppliers and send. Each gets the RFQ form as a PDF at its address in the supplier register; the RFQ shows who it went to.',
         ),
       ),
       sec(

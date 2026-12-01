@@ -63,7 +63,7 @@ A monitoring tool can poll `GET https://<address>/api/auth/sso/config`. It needs
 
 ## 4. Scheduled jobs
 
-Times are Philippine time. Monitoring → **Scheduled alerts** (needs `manage_system_settings`) lists them and can run any of them on demand; the result shows on screen at that moment and is not kept. Scheduled runs write their result to the log. When any job fails, a **Scheduled job failed** notification goes to those same people, with the reason; clicking it opens Monitoring. Notifications appear inside PAMS only, not by email, so someone must sign in to see them.
+Times are Philippine time. Monitoring → **Scheduled alerts** (needs `manage_system_settings`) lists them and can run any of them on demand; the result shows on screen at that moment and is not kept. Scheduled runs write their result to the log. When any job fails, a **Scheduled job failed** notification goes to those same people, with the reason; clicking it opens Monitoring. Notifications appear in the bell and, when email is on (Settings → Email), by email too.
 
 | Job | When | What it does |
 |---|---|---|
@@ -77,6 +77,7 @@ Times are Philippine time. Monitoring → **Scheduled alerts** (needs `manage_sy
 | `depreciation` | 01:00, first day of each month | Posts monthly depreciation |
 | `rsmi` | 23:59, last day of each month | Prepares the month's RSMI |
 | `clean_notifications` | Sundays 03:00 | Deletes read notifications older than 30 days |
+| Email queue | Every 20 seconds | Sends queued emails; retries a refused one after 1, 5, 15 and 60 minutes, then marks it failed |
 
 The server must be on and the service running at these times. A job missed because the server was down does not catch up by itself: run it on demand. Depreciation is safe to re-run, because it only posts months not yet posted.
 
@@ -208,6 +209,7 @@ To renew the TLS certificate, replace the `.pfx`, update `SERVER_SSL_KEY_STORE_P
 | Signing: "not issued by a trusted certificate authority" | The CA or an intermediate is missing | Add it under Trusted CAs, or include the intermediates with the signature |
 | Signing: "does not match" | The file changed after download, or the wrong algorithm was chosen | Download again, sign that exact file, and pick the matching algorithm |
 | Audit: entries show as altered | Seal key changed, or tampering | See [section 10](#10-incident-response) |
+| Emails not arriving | Email off, wrong SMTP settings, or the mail server refusing the sender | Settings → Email: **Send test** shows the server's error; **Sent and queued emails** shows failed ones and why. Check spam folders and that the sender address is allowed to send through that server |
 | PDF of a form looks different from Excel | The PDF is drawn from the Excel file, using standard fonts | Report the form and record; meanwhile use the Excel file |
 
 ## 10. Incident response

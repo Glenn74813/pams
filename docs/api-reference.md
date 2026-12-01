@@ -68,7 +68,7 @@ It fetches `file_url` and posts the detached signature over the file's exact byt
 
 ## Endpoints
 
-517 endpoints in 53 groups.
+526 endpoints in 55 groups.
 
 - [Adjustment](#adjustment)
 - [Analytics](#analytics)
@@ -94,6 +94,7 @@ It fetches `file_url` and posts the detached signature over the file's exact byt
 - [Issuance](#issuance)
 - [Location](#location)
 - [Log Trail](#log-trail)
+- [Mail](#mail)
 - [Maintenance](#maintenance)
 - [Monitoring](#monitoring)
 - [Notification](#notification)
@@ -113,6 +114,7 @@ It fetches `file_url` and posts the detached signature over the file's exact byt
 - [Reorder](#reorder)
 - [Report](#report)
 - [Rfq](#rfq)
+- [Rfq Mail](#rfq-mail)
 - [Role](#role)
 - [Semi Expendable](#semi-expendable)
 - [Settings](#settings)
@@ -1570,6 +1572,50 @@ People with activity inside the idle window (or the last 15 minutes when idle si
 - Query: `page` (optional) default `1` integer, `email` (optional), `successful` (optional), `start_date` (optional), `end_date` (optional)
 - Returns: a page of [`LoginEntry`](#loginentry)
 
+### Mail
+
+Settings → Email: the SMTP account, a test email, the outbox of sent and failed emails; and each person's own opt-out.
+
+**`PUT /api/auth/email-notifications`**
+
+Each person turns notification emails on or off for themself.
+
+- Requires: *signed in*
+- Body: `enabled` boolean
+- Returns: a JSON object
+
+**`GET /api/settings/mail`**
+
+- Requires: `edit_settings`, `manage_system_settings`
+- Returns: [`MailView`](#mailview)
+
+**`PUT /api/settings/mail`**
+
+- Requires: `edit_settings`, `manage_system_settings`
+- Body: `enabled` boolean, `host` string, `port` integer, `security` string, `username` string, `password` string, `clear_password` boolean, `from_address` string, `from_name` string
+- Returns: [`MailView`](#mailview)
+
+**`GET /api/settings/mail/outbox`**
+
+- Requires: `edit_settings`, `manage_system_settings`
+- Query: `page` (optional) default `1` integer, `status` (optional), `search` (optional)
+- Returns: a page of [`OutboxView`](#outboxview)
+
+**`POST /api/settings/mail/outbox/{id}/retry`**
+
+Puts a failed email back in the queue, for another round of attempts.
+
+- Requires: `edit_settings`, `manage_system_settings`
+- Returns: a JSON object
+
+**`POST /api/settings/mail/test`**
+
+Sends a test email straight away (not through the queue), so a wrong setting shows its error here.
+
+- Requires: `edit_settings`, `manage_system_settings`
+- Body: `to` string
+- Returns: a JSON object
+
 ### Maintenance
 
 Maintenance of assets (TOR 1.4.5): preventive schedules that repeat every so many months, corrective repairs, inspections and calibrations, with what each cost. Overdue and upcoming work is listed for the property office.
@@ -2904,6 +2950,30 @@ A failure of Limited Source Bidding or Competitive Dialogue (IRR 64.1); it frees
 - Body: `supplier_id` integer, `supplier_name` string, `quotation_number` string, `submitted_at` date, `remarks` string, `items` QuoteLineInput[]
 - Returns: [`RfqView`](#rfqview)
 
+### Rfq Mail
+
+Emails an issued RFQ to suppliers in the register, with the RFQ form attached as a PDF, at the address kept in the supplier module (TPB TOR B 3.7). Each email goes through the outbox, so the RFQ shows who it was sent to and whether it went out.
+
+**`GET /api/rfq/{id}/email-recipients`**
+
+Suppliers in the register the RFQ can go to: active and not blacklisted, with an email address. Invited ones first.
+
+- Requires: `create_rfq`
+- Returns: a list of [`Recipient`](#recipient)
+
+**`POST /api/rfq/{id}/email-suppliers`**
+
+- Requires: `create_rfq`
+- Body: `supplier_ids` integer[], `message` string
+- Returns: a JSON object
+
+**`GET /api/rfq/{id}/emails`**
+
+Who the RFQ was emailed to, and whether each email went out.
+
+- Requires: `view_rfq`, `create_rfq`, `generate_abstract`, `process_award`
+- Returns: a list of [`SentView`](#sentview)
+
 ### Role
 
 Role management. Needs manage_roles (Laravel only let Super Admin in and ignored that permission). Granting the wildcard, or touching a Super Admin role, stays Super Admin only.
@@ -3644,7 +3714,7 @@ Ends a lockout from failed sign-ins before it times out.
 
 ### AuthUserView
 
-`id` integer, `name` string, `email` string, `role_id` integer, `department_id` integer, `role` RoleRef, `department` DepartmentView, `permissions` string[], `accessible_modules` string[], `is_super_admin` boolean, `two_factor_enabled` boolean, `has_signature` boolean, `signature_image` string, `password_expired` boolean
+`id` integer, `name` string, `email` string, `role_id` integer, `department_id` integer, `role` RoleRef, `department` DepartmentView, `permissions` string[], `accessible_modules` string[], `is_super_admin` boolean, `two_factor_enabled` boolean, `has_signature` boolean, `signature_image` string, `password_expired` boolean, `email_notifications` boolean
 
 ### BidderView
 
@@ -3870,6 +3940,10 @@ Ends a lockout from failed sign-ins before it times out.
 
 `id` integer, `label` string, `brand` string, `specifications` string, `quantity` integer, `unit_cost` number
 
+### MailView
+
+`enabled` boolean, `host` string, `port` integer, `security` string, `username` string, `has_password` boolean, `from_address` string, `from_name` string, `ready` boolean, `pending` integer, `failed` integer, `sent_today` integer
+
 ### MaintenanceView
 
 `id` integer, `job_order_number` string, `property_id` integer, `tag_number` string, `item_name` string, `holder` string, `location` string, `maintenance_type` string, `description` string, `scheduled_date` date, `interval_months` integer, `status` string, `overdue` boolean, `completed_date` date, `performed_by` string, `cost` number, `remarks` string, `created_by` string, `completed_by` string
@@ -3913,6 +3987,10 @@ Ends a lockout from failed sign-ins before it times out.
 ### OrderView
 
 `id` integer, `apr_number` string, `status` string, `purchase_request` Ref, `department` string, `vs_reference` string, `submitted_date` date, `payment_mode` string, `payment_reference` string, `payment_date` date, `amount_paid` number, `dr_number` string, `dr_date` date, `delivery_mode` string, `purchase_order` Ref, `purchase_order_status` string, `total_amount` number, `remarks` string, `prepared_by` Ref, `items` Line[], `can_edit` boolean, `can_submit` boolean, `can_pay` boolean, `can_deliver` boolean, `can_cancel` boolean, `can_mark_unavailable` boolean
+
+### OutboxView
+
+`id` integer, `to_address` string, `to_name` string, `subject` string, `status` string, `attempts` integer, `last_error` string, `created_at` date-time, `sent_at` date-time, `attachment_name` string
 
 ### Part
 
@@ -3974,6 +4052,10 @@ Ends a lockout from failed sign-ins before it times out.
 
 `required` Requirement[], `missing` string[], `expired` string[], `ready` boolean
 
+### Recipient
+
+`id` integer, `name` string, `email` string, `invited` boolean, `blocked` string
+
 ### Ref
 
 `id` integer, `name` string
@@ -4033,6 +4115,10 @@ Ends a lockout from failed sign-ins before it times out.
 ### SecurityView
 
 `id` integer, `security_type` string, `form` string, `reference_number` string, `amount` number, `percentage` number, `posted_date` date, `validity_date` date, `status` string, `remarks` string, `required` number, `sufficient` boolean
+
+### SentView
+
+`id` integer, `to_address` string, `to_name` string, `status` string, `last_error` string, `queued_at` date-time, `sent_at` date-time
 
 ### SignatureView
 

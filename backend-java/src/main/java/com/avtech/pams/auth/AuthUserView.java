@@ -23,7 +23,8 @@ public record AuthUserView(
         boolean twoFactorEnabled,
         boolean hasSignature,
         String signatureImage,
-        boolean passwordExpired) {
+        boolean passwordExpired,
+        boolean emailNotifications) {
 
     public record RoleRef(Long id, String name, String description) {
     }
@@ -37,6 +38,6 @@ public record AuthUserView(
                 List.copyOf(role.getPermissions()),
                 Permissions.accessibleModules(role),
                 u.isSuperAdmin(), u.isTwoFactorEnabled(), u.getSignaturePath() != null,
-                signatureImage, passwordExpired);
+                signatureImage, passwordExpired, u.isEmailNotifications());
     }
 }

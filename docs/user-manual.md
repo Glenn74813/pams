@@ -206,6 +206,10 @@ The bell in the top bar tells you when something needs your action or concerns y
 
 Read notifications older than 30 days are deleted every Sunday.
 
+### By email
+
+When the administrator has turned email on (Settings → Email), every notification also arrives by email at your account's address, with a link to the page in PAMS. The emails go out within a minute; if the mail server is down, PAMS keeps trying. To stop them, untick **Email me my notifications** under **Settings → My account**. The bell keeps working either way.
+
 ### What sends a notification
 
 | Event | Who is told |
@@ -581,6 +585,7 @@ These two modes can fail as a bidding does (IRR 64.1). Click **Declare failure**
 4. Tick the lines to include and set **Quantity** and **ABC / unit** (not more than the PR unit cost).
 5. Choose when **Supplier documents are submitted**: with the offer, during evaluation or before the Notice of Award. Direct Contracting, SVP and most Negotiated grounds need this to be issued.
 6. Click **Save draft**, then **Issue to suppliers** when ready. The deadline must still be in the future.
+7. To send it by email, open the issued RFQ and click **✉ Email RFQ to suppliers**. Tick the suppliers (invited ones are listed first), add a message if you like, and send. Each gets the RFQ form as a PDF at the email address in the supplier register. Suppliers that are blacklisted or have no address cannot be ticked. The RFQ lists who it was sent to and whether each email went out. Email must be turned on in Settings → Email.
 
 ### Record and evaluate quotations
 
@@ -2279,6 +2284,7 @@ Open it from the menu (Administration → Settings) or from your name at the bot
 - **Change password**: current password, new password, confirm.
 - **Two-factor sign-in**: see Getting started for setup.
 - **My signature**: upload a PNG or JPG (white or transparent background, up to 2 MB). It is printed on forms where you are a signatory.
+- **Notification emails**: untick to stop receiving your notifications by email.
 
 ### Agency profile and logos
 
@@ -2309,6 +2315,16 @@ Assign a user to each slot: Inventory Committee Chair, Supply Officer, Property 
 - **Minimum password length**: 8 to 64; default 8.
 - **Password expiry (days)**: 0 for off.
 - **Password history**: how many passwords, the current one included, a new password may not repeat; 0 to 24, default 5, 0 for off. Applies to changes and to admin resets.
+
+### Email
+
+Needs edit_settings or manage_system_settings.
+
+1. Enter the **SMTP server**, **Port** and **Security** (STARTTLS on 587, SSL/TLS on 465, or none for an internal relay), the **User name** and **Password** if the server needs a sign-in, and the **Sender address** and **Sender name**. Use an account the agency controls; for Gmail or Google Workspace, use an app password.
+2. Tick **Send notifications by email** and click **Save**. The password is stored encrypted and never shown again; leave it blank to keep it.
+3. Click **Send test**, to your own address or another. A wrong server, port or password shows the mail server's error at once.
+
+**Sent and queued emails** lists every email: queued, sent (with the time) or failed (with the error). PAMS retries a refused email after 1, 5, 15 and 60 minutes, then marks it failed; **Retry** puts it back in the queue.
 
 > **Caution:** Changing the capitalisation threshold affects new stock and classification checks from then on. Agree the value with Accounting first.
 

@@ -11,6 +11,9 @@ import { RFQ_STATUS } from './labels'
 import { AttachmentsPanel } from '../documents/AttachmentsPanel'
 import { DocumentDownloads } from '../../components/DocumentDownloads'
 import { SearchSelect } from '../../components/SearchSelect'
+import { mailApi } from '../../api/mail'
+import { useAuth } from '../../auth/AuthContext'
+import { useToast } from '../../components/toast-context'
 
 interface Props {
   rfqId: number
@@ -29,6 +32,7 @@ export function RfqDetailModal({ rfqId, onClose, onEdit, onChanged }: Props) {
       {q.isError && <div className="alert alert-error">{(q.error as Error).message}</div>}
       {r && printing && <Abstract rfqId={r.id} onBack={() => setPrinting(false)} />}
       {r && !printing && <Details key={r.status + r.quotations_count} r={r} onPrint={() => setPrinting(true)} onEdit={onEdit} onChanged={onChanged} />}
+      {r && !printing && r.status !== 'draft' && <RfqEmails r={r} />}
       {r && !printing && <AttachmentsPanel type="Rfq" id={r.id} label={r.rfq_number} docType="RFQ" />}
     </Modal>
   )
@@ -534,5 +538,109 @@ function AwardForm({ r, onCancel, onSaved }: { r: Rfq; onCancel: () => void; onS
         </button>
       </div>
     </div>
+  )
+}
+
+const MAIL_STATUS: Record<string, [string, string]> = { pending: ['Queued', 'st-pending'], sending: ['Sending', 'st-pending'], sent: ['Sent', 'st-ok'], failed: ['Failed', 'st-bad'] }
+
+/** Email the issued RFQ (its form as a PDF) to suppliers in the register, and see who it went to (TPB TOR B 3.7). */
+function RfqEmails({ r }: { r: Rfq }) {
+  const { can } = useAuth()
+  const toast = useToast()
+  const open = r.status === 'issued' && !r.deadline_passed && can('create_rfq')
+  const sent = useQuery({ queryKey: ['rfq-emails', r.id], queryFn: () => mailApi.rfqEmails(r.id), refetchInterval: 15000 })
+  const [choosing, setChoosing] = useState(false)
+  const people = useQuery({ queryKey: ['rfq-recipients', r.id], queryFn: () => mailApi.rfqRecipients(r.id), enabled: choosing })
+  const [picked, setPicked] = useState<number[]>([])
+  const [note, setNote] = useState('')
+  const send = useMutation({
+    mutationFn: () => mailApi.emailRfq(r.id, picked, note.trim()),
+    onSuccess: (res) => {
+      toast(res.message, 'success')
+      setChoosing(false)
+      setPicked([])
+      setNote('')
+      void sent.refetch()
+    },
+    onError: (e) => toast(e instanceof ApiError ? e.message : 'Could not email the RFQ.', 'error'),
+  })
+  const startChoosing = () => {
+    setChoosing(true)
+    setPicked([])
+  }
+  const list = people.data ?? []
+  if (!open && (sent.data?.length ?? 0) === 0) return null
+  return (
+    <section style={{ marginTop: '1rem' }}>
+      <div className="section-header">
+        <h4>Emailed to suppliers</h4>
+        {open && !choosing && (
+          <button className="btn btn-outline btn-sm" onClick={startChoosing}>
+            ✉ Email RFQ to suppliers
+          </button>
+        )}
+      </div>
+      {choosing && (
+        <div className="reject-box">
+          <p className="small">The RFQ form goes as a PDF to each supplier's email address in the supplier register. Invited suppliers are listed first.</p>
+          {people.isPending && <p className="muted">Loading suppliers…</p>}
+          <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: 6, padding: '0.25rem 0.5rem' }}>
+            {list.map((s) => (
+              <label key={s.id} className="checkbox-line" style={{ display: 'flex', opacity: s.blocked ? 0.55 : 1 }}>
+                <input
+                  type="checkbox"
+                  disabled={!!s.blocked}
+                  checked={picked.includes(s.id)}
+                  onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((x) => x !== s.id))}
+                />{' '}
+                {s.name} {s.invited && <span className="badge st-partial">invited</span>}{' '}
+                <span className="muted small">{s.blocked ?? s.email}</span>
+              </label>
+            ))}
+            {people.data && list.length === 0 && <p className="muted">No active suppliers in the register.</p>}
+          </div>
+          <div className="field" style={{ marginTop: '0.5rem' }}>
+            <label htmlFor="rfq-mail-note">Message (optional)</label>
+            <textarea id="rfq-mail-note" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-secondary" onClick={() => setChoosing(false)}>
+              Cancel
+            </button>
+            <button className="btn btn-primary" disabled={picked.length === 0 || send.isPending} onClick={() => send.mutate()}>
+              {send.isPending ? 'Queuing…' : `Send to ${picked.length} supplier(s)`}
+            </button>
+          </div>
+        </div>
+      )}
+      {(sent.data?.length ?? 0) > 0 ? (
+        <div className="table-wrap">
+          <table className="table table-compact">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Address</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sent.data?.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.to_name}</td>
+                  <td className="mono small">{m.to_address}</td>
+                  <td>
+                    <span className={`badge ${MAIL_STATUS[m.status][1]}`}>{MAIL_STATUS[m.status][0]}</span>{' '}
+                    <span className="muted small">{formatDateTime(m.sent_at ?? m.queued_at)}</span>
+                    {m.last_error && <div className="muted small clip" title={m.last_error}>{m.last_error}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        !choosing && <p className="muted small">Not emailed yet.</p>
+      )}
+    </section>
   )
 }

@@ -25,11 +25,13 @@ public class NotificationService {
     private final JdbcTemplate jdbc;
     private final Db db;
     private final ObjectMapper json;
+    private final com.avtech.pams.mail.EmailOutbox email;
 
-    public NotificationService(JdbcTemplate jdbc, Db db, ObjectMapper json) {
+    public NotificationService(JdbcTemplate jdbc, Db db, ObjectMapper json, com.avtech.pams.mail.EmailOutbox email) {
         this.jdbc = jdbc;
         this.db = db;
         this.json = json;
+        this.email = email;
     }
 
     public void notifyUser(Long userId, String type, String title, String message, String relatedType, Long relatedId) {
@@ -39,6 +41,8 @@ public class NotificationService {
             jdbc.update("""
                     insert into notifications (user_id, type, title, message, related_type, related_id, is_read, created_at, updated_at)
                     values (?, ?, ?, ?, ?, ?, """ + db.f() + ", ?, ?)", userId, type, title, message, relatedType, relatedId, now, now);
+            // The same notification by email, queued with this change (TOR General 2.1-2.3, 5.2).
+            email.notification(userId, type, title, message, relatedType, relatedId);
         } catch (RuntimeException e) {
             log.warn("Could not notify user {}: {}", userId, e.getMessage());
         }

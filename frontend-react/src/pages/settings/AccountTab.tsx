@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { authApi, settingsApi } from '../../api/endpoints'
+import { mailApi } from '../../api/mail'
 import { useAuth } from '../../auth/AuthContext'
 import { PasswordInput } from '../../components/PasswordInput'
 import { useToast } from '../../components/toast-context'
@@ -130,6 +131,8 @@ export function AccountTab() {
         )}
       </section>
 
+      <NotificationEmails on={me.data?.email_notifications ?? true} onChanged={refreshMe} />
+
       <section className="settings-card">
         <h2>My signature</h2>
         <p className="small muted">Printed on forms where you are a signatory. PNG or JPG on a white or transparent background.</p>
@@ -157,5 +160,27 @@ export function AccountTab() {
         </div>
       </section>
     </div>
+  )
+}
+
+/** Whether this person's notifications also arrive by email (when the administrator has email turned on). */
+function NotificationEmails({ on, onChanged }: { on: boolean; onChanged: () => void }) {
+  const toast = useToast()
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => mailApi.optIn(enabled),
+    onSuccess: (r) => {
+      toast(r.message, 'success')
+      onChanged()
+    },
+    onError: (e) => toast(message(e, 'Could not save.'), 'error'),
+  })
+  return (
+    <section className="settings-card">
+      <h2>Notification emails</h2>
+      <label className="checkbox-line">
+        <input type="checkbox" checked={on} disabled={save.isPending} onChange={(e) => save.mutate(e.target.checked)} /> Email me my notifications
+      </label>
+      <p className="small muted">Approvals waiting for you, deliveries, alerts and the rest of the bell, sent to your account's email address with a link to the page.</p>
+    </section>
   )
 }

@@ -22,6 +22,8 @@ export interface AuthUser {
   signature_image?: string
   /** The password is older than the configured expiry; only changing it is allowed. */
   password_expired?: boolean
+  /** Notifications are also emailed to this person. */
+  email_notifications?: boolean
 }
 
 export interface LoginResponse {

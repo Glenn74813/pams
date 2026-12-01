@@ -77,6 +77,7 @@ Connections to other systems' APIs are set up in Settings → Integrations, not 
 | Setting | Meaning | Default |
 |---|---|---|
 | `PAMS_INTEGRATIONS_KEY` | Key that encrypts the stored API keys. Changing it makes them unreadable; enter them again | The audit seal key, else `PAMS_JWT_SECRET` |
+| `PAMS_MAIL_POLL_MS` | How often the email queue is sent, in milliseconds. The SMTP account itself is set in Settings → Email; its password is encrypted with `PAMS_INTEGRATIONS_KEY` | 20000 |
 | `PAMS_INTEGRATIONS_ALLOWED_HOSTS` | Systems on the PAMS server's own machine that connections may call, as comma-separated `host:port`, e.g. `localhost:5174`. Write the host as it appears in the connection's address | None |
 
 ### Digital signing platform (optional)
@@ -95,6 +96,7 @@ Connections to other systems' APIs are set up in Settings → Integrations, not 
 | Administration → Roles | Roles and their permissions | Super Admin |
 | Administration → Users | Accounts, department and role | Users permission |
 | Settings → Integrations | Other systems' APIs whose payment records PAMS shows, read-only | `edit_settings` or `manage_system_settings` |
+| Settings → Email | The SMTP account notifications and RFQs are emailed through; test email; sent and failed emails | `edit_settings` or `manage_system_settings` |
 | Digital Signatures → Trusted CAs | Certificate authorities the agency trusts | `edit_settings` |
 | Departments, categories | The libraries used across the system | Their own permissions |
 | Monitoring | Scheduled jobs; run one by hand after a failure | `manage_system_settings` |

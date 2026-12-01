@@ -14,6 +14,7 @@ def login(e,pw):
         time.sleep(15)
     raise SystemExit((e,s,d))
 from pams_db import sql
+FUTURE = (__import__('datetime').date.today() + __import__('datetime').timedelta(days=10)).isoformat() + 'T17:00:00'
 fails=0
 def ok(label, cond, extra=''):
     global fails
@@ -71,7 +72,7 @@ s,d=call('POST',f'/bac/meetings/{M1}/attendance',{'attendees':att({'A Chair'})},
 s,d=call('DELETE',f'/bac/meetings/{M1}',tok=T['sec']); ok('held meeting cannot be deleted', s==409, d)
 
 # RFQ drafting
-base={'title':'Toner and ink','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':PR,'deadline':'2026-11-30T17:00:00'}
+base={'title':'Toner and ink','documents_stage':'offer','procurement_method':'Small Value Procurement','purchase_request_id':PR,'deadline':FUTURE}
 s,d=call('GET','/rfq/purchase-requests',tok=T['sec']); ok('approved PR offered with its lines', any(p['id']==PR and len(p['lines'])==2 for p in d['data']), d)
 s,d=call('POST','/rfq',{**base,'documents_stage':'offer','procurement_method':'Competitive Dialogue','items':[{'purchase_request_item_id':TON}]},T['sec']); ok('method must match the planned mode', s==422 and 'planned under' in json.dumps(d), d)
 s,d=call('POST','/rfq',{**base,'items':[{'purchase_request_item_id':TON,'quantity':11}]},T['sec']); ok('quantity within the PR line', s==422, d)
@@ -124,9 +125,9 @@ s,d=call('GET',f'/bac/resolutions/{R1}',tok=T['sec']); ok('resolution shows the 
 
 # single source
 pr2=approved_pr([{'general_description':'License renewal','unit':'lot','quantity':1,'estimated_unit_cost':80000,'procurement_mode':'Direct Contracting'}])
-s,d=call('POST','/rfq',{'title':'License','documents_stage':'offer','procurement_method':'Direct Contracting','purchase_request_id':pr2['id'],'deadline':'2026-11-30T17:00:00','items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},T['sec'])
+s,d=call('POST','/rfq',{'title':'License','documents_stage':'offer','procurement_method':'Direct Contracting','purchase_request_id':pr2['id'],'deadline':FUTURE,'items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},T['sec'])
 ok('direct contracting needs a justification', s==422 and 'justification' in json.dumps(d), d)
-s,d=call('POST','/rfq',{'title':'License','documents_stage':'offer','procurement_method':'Direct Contracting','purchase_request_id':pr2['id'],'deadline':'2026-11-30T17:00:00','justification':'Exclusive distributor','items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},T['sec']); Q2=d['id']
+s,d=call('POST','/rfq',{'title':'License','documents_stage':'offer','procurement_method':'Direct Contracting','purchase_request_id':pr2['id'],'deadline':FUTURE,'justification':'Exclusive distributor','items':[{'purchase_request_item_id':pr2['items'][0]['id']}]},T['sec']); Q2=d['id']
 call('POST',f'/rfq/{Q2}/issue',tok=T['sec'])
 call('POST',f"/rfq/{Q2}/quotations",{'supplier_name':'ZZ Vendor','items':[{'rfq_item_id':d['items'][0]['id'],'unit_price':78000}]},T['sec'])
 s,d=call('POST',f"/rfq/{Q2}/quotations",{'supplier_name':'ZZ Other','items':[{'rfq_item_id':d['items'][0]['id'],'unit_price':70000}]},T['sec']); ok('single source takes one quotation', s==409, d)

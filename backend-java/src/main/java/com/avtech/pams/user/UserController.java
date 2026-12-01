@@ -231,6 +231,7 @@ public class UserController {
         String name = u.getName();
         Map<String, Object> before = snapshot(u);
         passwordPolicy.forget(id);
+        jdbc.update("update email_outbox set user_id = null where user_id = ?", id);
         users.delete(u);
         // Surface FK violations (the user still owns records) here, as a 409, not at commit time.
         users.flush();
